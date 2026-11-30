@@ -4,16 +4,31 @@ Search and watch YouTube in the terminal — real video, at the resolution
 of your window, with sound in sync. Written in **Rust** with ratatui.
 
 ```sh
-cargo build --release
-./target/release/yt-tui                      # search from inside
-./target/release/yt-tui lofi hip hop         # start with a search
-./target/release/yt-tui https://youtu.be/…   # play a link straight away
+yt-tui                        # search from inside
+yt-tui lofi hip hop           # start with a search
+yt-tui https://youtu.be/…     # play a link straight away
 ```
 
-Needs `yt-dlp`, `ffmpeg` and `mpv` (`brew install yt-dlp ffmpeg mpv`), and
-a terminal that speaks the kitty graphics protocol (kitty, Ghostty) for
-the picture. Works inside tmux with `set -g allow-passthrough on`.
-Anywhere else it plays audio only, with the same controls.
+The picture needs a terminal that speaks the kitty graphics protocol (kitty,
+Ghostty). It works inside tmux with `set -g allow-passthrough on`. Anywhere
+else it plays the audio, with the same controls.
+
+## Install
+
+```sh
+brew install kaydenvrh/tap/yt-tui      # macOS: brings yt-dlp, ffmpeg and mpv
+```
+
+On Linux — it builds there, but it's made and tested on macOS — install
+`yt-dlp`, `ffmpeg` and `mpv`, then build it with Rust:
+
+```sh
+cargo install --git https://github.com/KaydenVRH/yt-tui
+```
+
+yt-tui is part of a set with [kshell](https://github.com/KaydenVRH/kshell), the
+macOS desktop shell: it wears whichever of kshell's ten themes is on (see
+[Look](#look)), and needs nothing from it.
 
 ## Your feeds
 
@@ -75,7 +90,7 @@ The terminal's own background is left alone.
 | `A` | autoplay the next result | `f` | fullscreen |
 | `1`–`5` / `[` `]` | Home, Subscriptions, Watch later, History, search | | |
 | `r` | reload the tab | | |
-| `t` | next theme: Neon, Stark, Arcane | | |
+| `t` | next look (all ten in turn) | | |
 | `?` | help | `n` `p` | next / previous result |
 | `q` | quit | `q` / `esc` | back to results |
 
@@ -161,7 +176,7 @@ src/
   main.rs     terminal setup, options, the event loop
   app.rs      state, background jobs, key and mouse handling
   ui.rs       drawing: search, results, preview, player, help
-  theme.rs    the looks: Neon, Stark, Arcane — palettes, panels, tags, scenes
+  theme.rs    the ten looks — palettes, panels, tags, scenes — and following kshell
   youtube.rs  yt-dlp: search, link lookup, stream selection
   player.rs   playback: clock, frame pacing, seeking, picture fitting
   video.rs    ffmpeg decoder thread with recycled frame buffers
