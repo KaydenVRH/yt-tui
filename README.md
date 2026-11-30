@@ -5,6 +5,8 @@ of your window, with sound in sync. Written in **Rust** with ratatui.
 
 ![Searching, then Big Buck Bunny playing in kitty](docs/media/yt-tui.gif)
 
+<sub>*Big Buck Bunny* © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).</sub>
+
 ```sh
 yt-tui                        # search from inside
 yt-tui lofi hip hop           # start with a search
