@@ -3,6 +3,8 @@
 Search and watch YouTube in the terminal — real video, at the resolution
 of your window, with sound in sync. Written in **Rust** with ratatui.
 
+![Searching, then Big Buck Bunny playing in kitty](docs/media/yt-tui.gif)
+
 ```sh
 yt-tui                        # search from inside
 yt-tui lofi hip hop           # start with a search
