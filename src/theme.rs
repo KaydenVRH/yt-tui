@@ -18,7 +18,8 @@
 //! - **Frost** — the polar night: glacier blue, the aurora's green and pink,
 //!   panels with faceted corners, `❄` titles, the aurora over icy peaks.
 //! - **Phosphor** — a green-screen terminal: P1 green and amber, `+--+`
-//!   panels, `> prompt` titles, tags in inverse video, a monitor.
+//!   panels, `> prompt` titles, tags in inverse video, a monitor. Or kshell's
+//!   Ultraviolet: hot pink and violet on a violet-black tube.
 //! - **Sakura** — a garden at dusk: petal pink, lantern gold, wisteria,
 //!   `❀` titles, a moonlit branch over a pond.
 //! - **Tempest** — a thunderstorm: storm blue, the flash and bolt yellow,
@@ -47,7 +48,7 @@ pub enum Theme {
     Abyss,
     Forge,
     Frost,
-    Phosphor,
+    Phosphor(Tube),
     Sakura,
     Tempest,
 }
@@ -55,7 +56,7 @@ pub enum Theme {
 impl Theme {
     pub const ALL: [Theme; 10] = [
         Theme::Neon, Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
-        Theme::Forge, Theme::Frost, Theme::Phosphor, Theme::Sakura, Theme::Tempest,
+        Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
     ];
 
     pub fn name(self) -> &'static str {
@@ -70,7 +71,8 @@ impl Theme {
             Theme::Abyss => "Abyss",
             Theme::Forge => "Forge",
             Theme::Frost => "Frost",
-            Theme::Phosphor => "Phosphor",
+            Theme::Phosphor(Tube::Green) => "Phosphor",
+            Theme::Phosphor(Tube::Ultraviolet) => "Phosphor Ultraviolet",
             Theme::Sakura => "Sakura",
             Theme::Tempest => "Tempest",
         }
@@ -89,7 +91,8 @@ impl Theme {
             "abyss" | "deep" | "deep sea" => Some(Theme::Abyss),
             "forge" | "smithy" => Some(Theme::Forge),
             "frost" | "polar" | "aurora" => Some(Theme::Frost),
-            "phosphor" | "crt" | "green screen" => Some(Theme::Phosphor),
+            "phosphor" | "crt" | "green screen" => Some(Theme::Phosphor(Tube::Green)),
+            "phosphor ultraviolet" | "ultraviolet" => Some(Theme::Phosphor(Tube::Ultraviolet)),
             "sakura" | "blossom" => Some(Theme::Sakura),
             "tempest" | "storm" => Some(Theme::Tempest),
             _ => None,
@@ -119,13 +122,26 @@ impl Colourway {
     const ALL: [Colourway; 4] = [Colourway::Amethyst, Colourway::Bloodmoon, Colourway::Verdant, Colourway::Moonsteel];
 }
 
+/// Phosphor's colours: P1 green, or kshell's Ultraviolet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tube {
+    Green,
+    Ultraviolet,
+}
+
+impl Tube {
+    const ALL: [Tube; 2] = [Tube::Green, Tube::Ultraviolet];
+}
+
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
-/// The look in the low four bits, Arcane's colourway above them.
+/// The look in the low four bits, its colourway (Arcane's or Phosphor's)
+/// above them.
 pub fn current() -> Theme {
     let v = CURRENT.load(Ordering::Relaxed) as usize;
     match Theme::ALL[(v & 15) % Theme::ALL.len()] {
         Theme::Arcane(_) => Theme::Arcane(Colourway::ALL[(v >> 4) % Colourway::ALL.len()]),
+        Theme::Phosphor(_) => Theme::Phosphor(Tube::ALL[(v >> 4) % Tube::ALL.len()]),
         theme => theme,
     }
 }
@@ -133,6 +149,7 @@ pub fn current() -> Theme {
 pub fn set(theme: Theme) {
     let colourway = match theme {
         Theme::Arcane(c) => Colourway::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
+        Theme::Phosphor(c) => Tube::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
         _ => 0,
     };
     CURRENT.store(theme.index() | colourway << 4, Ordering::Relaxed);
@@ -318,7 +335,18 @@ fn palette() -> Palette {
             selected: Color::Rgb(28, 53, 80),
             ink: Color::Rgb(7, 16, 27),
         },
-        Theme::Phosphor => Palette {
+        Theme::Phosphor(Tube::Ultraviolet) => Palette {
+            accent: Color::Rgb(255, 79, 216),
+            highlight: Color::Rgb(255, 208, 244),
+            // the ultraviolet lamp
+            mid: Color::Rgb(160, 112, 255),
+            text: Color::Rgb(245, 198, 236),
+            dim: Color::Rgb(107, 46, 99),
+            faint: Color::Rgb(42, 15, 38),
+            selected: Color::Rgb(58, 15, 52),
+            ink: Color::Rgb(10, 2, 9),
+        },
+        Theme::Phosphor(Tube::Green) => Palette {
             accent: Color::Rgb(57, 255, 122),
             highlight: Color::Rgb(200, 255, 216),
             // the warning lamp
@@ -397,7 +425,7 @@ pub fn mark() -> &'static str {
         Theme::Abyss => "≋",
         Theme::Forge => "▰▰",
         Theme::Frost => "❄",
-        Theme::Phosphor => ">_",
+        Theme::Phosphor(_) => ">_",
         Theme::Sakura => "❀",
         Theme::Tempest => "ϟ",
     }
@@ -413,7 +441,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Abyss => ("│", "◉"),
         Theme::Forge => ("▐", "▶"),
         Theme::Frost => ("│", "❄"),
-        Theme::Phosphor => ("█", ">"),
+        Theme::Phosphor(_) => ("█", ">"),
         Theme::Sakura => ("│", "❀"),
         Theme::Tempest => ("┃", "ϟ"),
     }
@@ -429,7 +457,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Abyss => ("━", "◉", "∙"),
         Theme::Forge => ("━", "✶", "─"),
         Theme::Frost => ("━", "❄", "┈"),
-        Theme::Phosphor => ("█", "▌", "░"),
+        Theme::Phosphor(_) => ("█", "▌", "░"),
         Theme::Sakura => ("━", "❀", "┄"),
         Theme::Tempest => ("━", "ϟ", "╌"),
     }
@@ -548,7 +576,7 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(" ❅ ", Style::new().fg(if focused { p.highlight } else { p.dim })),
             ],
         ),
-        Theme::Phosphor => (
+        Theme::Phosphor(_) => (
             ASCII,
             vec![
                 Span::styled(" > ", Style::new().fg(if focused { p.accent } else { p.dim })),
@@ -620,7 +648,7 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled(text, Style::new().fg(colour).bold()),
             Span::styled("◇", Style::new().fg(colour)),
         ],
-        Theme::Phosphor => vec![
+        Theme::Phosphor(_) => vec![
             Span::styled(format!(" {} ", text.trim().to_uppercase()), Style::new().fg(ink()).bg(colour).bold()),
         ],
         Theme::Sakura => vec![
@@ -704,7 +732,7 @@ pub fn logo() -> Vec<Span<'static>> {
             spans.push(Span::styled("  ❅ ·", Style::new().fg(p.highlight)));
             spans
         }
-        Theme::Phosphor => vec![
+        Theme::Phosphor(_) => vec![
             Span::styled("> ", Style::new().fg(p.accent).bold()),
             Span::styled("YT-TUI", Style::new().fg(p.accent).bold()),
             Span::styled("█", Style::new().fg(p.accent)),
@@ -730,7 +758,7 @@ pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
     let mut spans = tag(key.to_string(), accent());
     let label = match current() {
         Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura => what.to_string(),
-        Theme::Phosphor => what.to_lowercase(),
+        Theme::Phosphor(_) => what.to_lowercase(),
         _ => what.to_uppercase(),
     };
     spans.push(Span::styled(format!(" {label}   "), Style::new().fg(dim())));
@@ -747,7 +775,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
         Theme::Abyss => jellyfish(width),
         Theme::Forge => anvil(width),
         Theme::Frost => polar_night(width),
-        Theme::Phosphor => monitor(width),
+        Theme::Phosphor(_) => monitor(width),
         Theme::Sakura => moonlit_branch(width),
         Theme::Tempest => storm(width),
     };
@@ -1032,7 +1060,7 @@ mod tests {
     fn scene_rows_line_up() {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
         for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
-                      Theme::Phosphor, Theme::Sakura, Theme::Tempest] {
+                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest] {
             set(theme);
             let lines = scene(44);
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
@@ -1063,6 +1091,21 @@ mod tests {
         assert_eq!(palette().accent, Color::Rgb(111, 159, 216));
         set(Theme::Tempest);
         assert_eq!(current(), Theme::Tempest);
+        set(Theme::Neon);
+    }
+
+    #[test]
+    fn phosphor_keeps_its_tube() {
+        let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(kshell_theme("[theme]\nname = \"Phosphor Ultraviolet\"\n"), Some(Theme::Phosphor(Tube::Ultraviolet)));
+        for name in ["phosphor", "Phosphor Ultraviolet", "phosphor-ultraviolet"] {
+            let theme = Theme::parse(name).unwrap();
+            set(theme);
+            assert_eq!(current(), theme, "{name}");
+            assert_eq!(Theme::parse(theme.name()), Some(theme));
+        }
+        assert_eq!(palette().accent, Color::Rgb(255, 79, 216));
+        assert_eq!(Theme::Phosphor(Tube::Ultraviolet).next(), Theme::Sakura);
         set(Theme::Neon);
     }
 

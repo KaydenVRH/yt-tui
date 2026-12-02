@@ -78,7 +78,8 @@ it within a second. Any other kshell theme keeps the last one. `theme = neon`
 (or `stark`, `arcane`, `eclipse`, `abyss`, `forge`, `frost`, `phosphor`,
 `sakura`, `tempest`) in the config, or `--theme`, keeps one; `t` cycles them
 for the session. Arcane also comes in kshell's colourways: `arcane-bloodmoon`,
-`arcane-verdant` and `arcane-moonsteel` (followed from kshell too).
+`arcane-verdant` and `arcane-moonsteel`, and Phosphor in
+`phosphor-ultraviolet` (followed from kshell too).
 
 The terminal's own background is left alone.
 
