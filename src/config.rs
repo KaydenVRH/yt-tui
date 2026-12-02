@@ -8,7 +8,8 @@
 //! results = 30
 //! volume = 80
 //! theme = auto      # neon, stark, arcane, eclipse, abyss, forge, frost, phosphor,
-//!                    # sakura, tempest, or auto: follow kshell
+//!                    # sakura, tempest, or auto: follow kshell; arcane also
+//!                    # comes as arcane-bloodmoon, arcane-verdant, arcane-moonsteel
 //! ```
 //!
 //! Command-line options override the file; `YT_TUI_COOKIES_FROM_BROWSER`

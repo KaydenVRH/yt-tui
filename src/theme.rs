@@ -7,6 +7,7 @@
 //!   `[ READOUT ]` titles and `[KEY]` tags, an arc reactor on the empty screens.
 //! - **Arcane** — magic: violet into rose with a spectral spark, rounded panels
 //!   with `✦` titles, glowing runestone tags, a magic circle among the stars.
+//!   It comes in kshell's colourways too: Bloodmoon, Verdant and Moonsteel.
 //! - **Eclipse** — totality: the sun's gold and moonlight silver on midnight,
 //!   `☾` titles in tracked capitals, `⟨ TAGS ⟩` like a star chart, an eclipse
 //!   with its diamond ring on the empty screens.
@@ -41,7 +42,7 @@ use std::time::SystemTime;
 pub enum Theme {
     Neon,
     Stark,
-    Arcane,
+    Arcane(Colourway),
     Eclipse,
     Abyss,
     Forge,
@@ -53,7 +54,7 @@ pub enum Theme {
 
 impl Theme {
     pub const ALL: [Theme; 10] = [
-        Theme::Neon, Theme::Stark, Theme::Arcane, Theme::Eclipse, Theme::Abyss,
+        Theme::Neon, Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor, Theme::Sakura, Theme::Tempest,
     ];
 
@@ -61,7 +62,10 @@ impl Theme {
         match self {
             Theme::Neon => "Neon",
             Theme::Stark => "Stark",
-            Theme::Arcane => "Arcane",
+            Theme::Arcane(Colourway::Amethyst) => "Arcane",
+            Theme::Arcane(Colourway::Bloodmoon) => "Arcane Bloodmoon",
+            Theme::Arcane(Colourway::Verdant) => "Arcane Verdant",
+            Theme::Arcane(Colourway::Moonsteel) => "Arcane Moonsteel",
             Theme::Eclipse => "Eclipse",
             Theme::Abyss => "Abyss",
             Theme::Forge => "Forge",
@@ -74,10 +78,13 @@ impl Theme {
 
     /// A theme by name, as kshell or a person would write it.
     pub fn parse(name: &str) -> Option<Theme> {
-        match name.trim().to_lowercase().as_str() {
+        match name.trim().to_lowercase().replace(['-', '_'], " ").as_str() {
             "neon" | "cyberpunk" | "synthwave" => Some(Theme::Neon),
             "stark" | "hud" | "jarvis" => Some(Theme::Stark),
-            "arcane" | "magic" => Some(Theme::Arcane),
+            "arcane" | "magic" => Some(Theme::Arcane(Colourway::Amethyst)),
+            "arcane bloodmoon" | "bloodmoon" => Some(Theme::Arcane(Colourway::Bloodmoon)),
+            "arcane verdant" | "verdant" => Some(Theme::Arcane(Colourway::Verdant)),
+            "arcane moonsteel" | "moonsteel" => Some(Theme::Arcane(Colourway::Moonsteel)),
             "eclipse" | "totality" | "celestial" => Some(Theme::Eclipse),
             "abyss" | "deep" | "deep sea" => Some(Theme::Abyss),
             "forge" | "smithy" => Some(Theme::Forge),
@@ -90,23 +97,45 @@ impl Theme {
     }
 
     pub fn next(self) -> Theme {
-        let i = Self::ALL.iter().position(|&t| t == self).unwrap_or(0);
-        Self::ALL[(i + 1) % Self::ALL.len()]
+        Self::ALL[(self.index() as usize + 1) % Self::ALL.len()]
     }
 
     fn index(self) -> u8 {
-        Self::ALL.iter().position(|&t| t == self).unwrap_or(0) as u8
+        let kind = std::mem::discriminant(&self);
+        Self::ALL.iter().position(|t| std::mem::discriminant(t) == kind).unwrap_or(0) as u8
     }
+}
+
+/// Arcane's colours: its own violet and rose, or one of kshell's variants of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Colourway {
+    Amethyst,
+    Bloodmoon,
+    Verdant,
+    Moonsteel,
+}
+
+impl Colourway {
+    const ALL: [Colourway; 4] = [Colourway::Amethyst, Colourway::Bloodmoon, Colourway::Verdant, Colourway::Moonsteel];
 }
 
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
+/// The look in the low four bits, Arcane's colourway above them.
 pub fn current() -> Theme {
-    Theme::ALL[CURRENT.load(Ordering::Relaxed) as usize % Theme::ALL.len()]
+    let v = CURRENT.load(Ordering::Relaxed) as usize;
+    match Theme::ALL[(v & 15) % Theme::ALL.len()] {
+        Theme::Arcane(_) => Theme::Arcane(Colourway::ALL[(v >> 4) % Colourway::ALL.len()]),
+        theme => theme,
+    }
 }
 
 pub fn set(theme: Theme) {
-    CURRENT.store(theme.index(), Ordering::Relaxed);
+    let colourway = match theme {
+        Theme::Arcane(c) => Colourway::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
+        _ => 0,
+    };
+    CURRENT.store(theme.index() | colourway << 4, Ordering::Relaxed);
 }
 
 // MARK: - following kshell
@@ -204,7 +233,7 @@ fn palette() -> Palette {
             selected: Color::Rgb(8, 42, 58),
             ink: Color::Rgb(2, 12, 18),
         },
-        Theme::Arcane => Palette {
+        Theme::Arcane(Colourway::Amethyst) => Palette {
             accent: Color::Rgb(181, 108, 255),
             highlight: Color::Rgb(255, 122, 217),
             mid: Color::Rgb(125, 240, 255),
@@ -213,6 +242,37 @@ fn palette() -> Palette {
             faint: Color::Rgb(62, 44, 92),
             selected: Color::Rgb(44, 22, 70),
             ink: Color::Rgb(14, 6, 26),
+        },
+        // kshell's Arcane variants: the same colours as their kitty and nvim themes
+        Theme::Arcane(Colourway::Bloodmoon) => Palette {
+            accent: Color::Rgb(255, 79, 110),
+            highlight: Color::Rgb(255, 184, 107),
+            mid: Color::Rgb(185, 140, 255),
+            text: Color::Rgb(255, 227, 232),
+            dim: Color::Rgb(158, 106, 120),
+            faint: Color::Rgb(87, 43, 58),
+            selected: Color::Rgb(69, 20, 42),
+            ink: Color::Rgb(22, 6, 11),
+        },
+        Theme::Arcane(Colourway::Verdant) => Palette {
+            accent: Color::Rgb(63, 224, 160),
+            highlight: Color::Rgb(245, 199, 107),
+            mid: Color::Rgb(255, 159, 207),
+            text: Color::Rgb(221, 251, 238),
+            dim: Color::Rgb(95, 138, 120),
+            faint: Color::Rgb(43, 87, 69),
+            selected: Color::Rgb(20, 58, 43),
+            ink: Color::Rgb(5, 18, 13),
+        },
+        Theme::Arcane(Colourway::Moonsteel) => Palette {
+            accent: Color::Rgb(111, 159, 216),
+            highlight: Color::Rgb(217, 185, 140),
+            mid: Color::Rgb(156, 207, 159),
+            text: Color::Rgb(225, 231, 238),
+            dim: Color::Rgb(102, 116, 138),
+            faint: Color::Rgb(53, 64, 80),
+            selected: Color::Rgb(31, 42, 56),
+            ink: Color::Rgb(10, 13, 18),
         },
         Theme::Eclipse => Palette {
             accent: Color::Rgb(233, 196, 106),
@@ -332,7 +392,7 @@ pub fn mark() -> &'static str {
     match current() {
         Theme::Neon => "▸▸",
         Theme::Stark => "//",
-        Theme::Arcane => "✦",
+        Theme::Arcane(_) => "✦",
         Theme::Eclipse => "☾",
         Theme::Abyss => "≋",
         Theme::Forge => "▰▰",
@@ -348,7 +408,7 @@ pub fn cursor() -> (&'static str, &'static str) {
     match current() {
         Theme::Neon => ("▌", "▸"),
         Theme::Stark => ("┃", "▶"),
-        Theme::Arcane => ("│", "✦"),
+        Theme::Arcane(_) => ("│", "✦"),
         Theme::Eclipse => ("│", "☾"),
         Theme::Abyss => ("│", "◉"),
         Theme::Forge => ("▐", "▶"),
@@ -364,7 +424,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
     match current() {
         Theme::Neon => ("━", "◆", "─"),
         Theme::Stark => ("━", "▮", "╌"),
-        Theme::Arcane => ("━", "✦", "┄"),
+        Theme::Arcane(_) => ("━", "✦", "┄"),
         Theme::Eclipse => ("━", "◐", "┈"),
         Theme::Abyss => ("━", "◉", "∙"),
         Theme::Forge => ("━", "✶", "─"),
@@ -448,7 +508,7 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(" ] ", Style::new().fg(if focused { p.accent } else { p.dim })),
             ],
         ),
-        Theme::Arcane => (
+        Theme::Arcane(_) => (
             border::ROUNDED,
             vec![
                 Span::styled(" ✦ ", Style::new().fg(if focused { p.highlight } else { p.dim })),
@@ -535,7 +595,7 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled(text.trim().to_uppercase(), Style::new().fg(colour).bold()),
             Span::styled("]", Style::new().fg(colour)),
         ],
-        Theme::Arcane => vec![
+        Theme::Arcane(_) => vec![
             Span::styled("\u{e0b6}", Style::new().fg(colour)),
             Span::styled(text, Style::new().fg(ink()).bg(colour).bold()),
             Span::styled("\u{e0b4}", Style::new().fg(colour)),
@@ -613,7 +673,7 @@ pub fn logo() -> Vec<Span<'static>> {
             spans.push(Span::styled("  // MK-II", Style::new().fg(p.dim)));
             spans
         }
-        Theme::Arcane => {
+        Theme::Arcane(_) => {
             let mut spans = vec![Span::styled("✦ ", Style::new().fg(p.highlight).bold())];
             spans.extend(gradient("yt·tui", p.accent, p.highlight, Style::new().bold().italic()));
             spans.push(Span::styled(" ✧", Style::new().fg(p.mid)));
@@ -669,7 +729,7 @@ pub fn logo() -> Vec<Span<'static>> {
 pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
     let mut spans = tag(key.to_string(), accent());
     let label = match current() {
-        Theme::Arcane | Theme::Abyss | Theme::Frost | Theme::Sakura => what.to_string(),
+        Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura => what.to_string(),
         Theme::Phosphor => what.to_lowercase(),
         _ => what.to_uppercase(),
     };
@@ -682,7 +742,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
     let mut lines = match current() {
         Theme::Neon => synthwave(width),
         Theme::Stark => arc_reactor(width),
-        Theme::Arcane => magic_circle(width),
+        Theme::Arcane(_) => magic_circle(width),
         Theme::Eclipse => eclipse(width),
         Theme::Abyss => jellyfish(width),
         Theme::Forge => anvil(width),
@@ -971,7 +1031,7 @@ mod tests {
     #[test]
     fn scene_rows_line_up() {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
-        for theme in [Theme::Stark, Theme::Arcane, Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
+        for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
                       Theme::Phosphor, Theme::Sakura, Theme::Tempest] {
             set(theme);
             let lines = scene(44);
@@ -987,15 +1047,33 @@ mod tests {
         assert_eq!(kshell_theme(config), Some(Theme::Stark));
         assert_eq!(kshell_theme("[theme]\nname = \"Rose Pine\"\n"), None);
         assert_eq!(kshell_theme("[bar]\nname = \"Arcane\"\n"), None, "only the [theme] section counts");
+        assert_eq!(kshell_theme("[theme]\nname = \"Arcane Moonsteel\"\n"), Some(Theme::Arcane(Colourway::Moonsteel)));
+    }
+
+    #[test]
+    fn arcane_keeps_its_colourway() {
+        let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
+        for name in ["arcane", "arcane-bloodmoon", "Arcane Verdant", "moonsteel"] {
+            let theme = Theme::parse(name).unwrap();
+            set(theme);
+            assert_eq!(current(), theme, "{name}");
+            assert_eq!(Theme::parse(theme.name()), Some(theme));
+        }
+        set(Theme::Arcane(Colourway::Moonsteel));
+        assert_eq!(palette().accent, Color::Rgb(111, 159, 216));
+        set(Theme::Tempest);
+        assert_eq!(current(), Theme::Tempest);
+        set(Theme::Neon);
     }
 
     #[test]
     fn names_and_cycling() {
-        assert_eq!(Theme::parse("ARCANE"), Some(Theme::Arcane));
+        assert_eq!(Theme::parse("ARCANE"), Some(Theme::Arcane(Colourway::Amethyst)));
         assert_eq!(Theme::parse("hud"), Some(Theme::Stark));
         assert_eq!(Theme::parse("auto"), None);
         assert_eq!(Theme::Neon.next(), Theme::Stark);
-        assert_eq!(Theme::Arcane.next(), Theme::Eclipse);
+        assert_eq!(Theme::Arcane(Colourway::Amethyst).next(), Theme::Eclipse);
+        assert_eq!(Theme::Arcane(Colourway::Moonsteel).next(), Theme::Eclipse);
         assert_eq!(Theme::Abyss.next(), Theme::Forge);
         assert_eq!(Theme::Tempest.next(), Theme::Neon);
         assert_eq!(Theme::parse("storm"), Some(Theme::Tempest));

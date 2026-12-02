@@ -38,7 +38,8 @@ options:
   --results N      search results to fetch (default 30)
   --volume N       starting volume, 0-100 (default 80)
   --theme NAME     neon, stark, arcane, eclipse, abyss, forge, frost, phosphor,
-                   sakura or tempest; auto (the default) follows kshell
+                   sakura or tempest; auto (the default) follows kshell.
+                   arcane-bloodmoon, -verdant and -moonsteel recolour Arcane
   -h, --help       show this
 
 config file: ~/.config/yt-tui/config, e.g.
