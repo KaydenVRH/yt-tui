@@ -1,4 +1,4 @@
-//! The ten trademark looks, shared with kshell:
+//! The eleven trademark looks, shared with kshell:
 //!
 //! - **Neon** — a cyberpunk city on tape: hot magenta and electric cyan with
 //!   sunset yellow, tags that lean forward (◢ … ◤), panels with cut corners and
@@ -24,8 +24,11 @@
 //!   `❀` titles, a moonlit branch over a pond.
 //! - **Tempest** — a thunderstorm: storm blue, the flash and bolt yellow,
 //!   double-lined panels charged with `ϟ`, a storm at sea.
+//! - **Obsidian** — volcanic glass: a violet-grey sheen and cold white glints
+//!   on near-pure black, one ember orange, panels chipped at two corners,
+//!   shard tags, a knapped arrowhead over ember-lit cracks.
 //!
-//! By default the look follows whichever of the ten kshell is wearing (its
+//! By default the look follows whichever of the eleven kshell is wearing (its
 //! `[theme] name`), live; `theme = …` in the config, `--theme` or `t` pick one.
 //! True colour throughout; the background is left to the terminal.
 
@@ -51,12 +54,14 @@ pub enum Theme {
     Phosphor(Tube),
     Sakura,
     Tempest,
+    Obsidian,
 }
 
 impl Theme {
-    pub const ALL: [Theme; 10] = [
+    pub const ALL: [Theme; 11] = [
         Theme::Neon, Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
+        Theme::Obsidian,
     ];
 
     pub fn name(self) -> &'static str {
@@ -75,6 +80,7 @@ impl Theme {
             Theme::Phosphor(Tube::Ultraviolet) => "Phosphor Ultraviolet",
             Theme::Sakura => "Sakura",
             Theme::Tempest => "Tempest",
+            Theme::Obsidian => "Obsidian",
         }
     }
 
@@ -95,6 +101,7 @@ impl Theme {
             "phosphor ultraviolet" | "ultraviolet" => Some(Theme::Phosphor(Tube::Ultraviolet)),
             "sakura" | "blossom" => Some(Theme::Sakura),
             "tempest" | "storm" => Some(Theme::Tempest),
+            "obsidian" | "volcanic glass" => Some(Theme::Obsidian),
             _ => None,
         }
     }
@@ -379,11 +386,22 @@ fn palette() -> Palette {
             selected: Color::Rgb(35, 43, 72),
             ink: Color::Rgb(8, 10, 17),
         },
+        Theme::Obsidian => Palette {
+            accent: Color::Rgb(171, 163, 201),
+            highlight: Color::Rgb(241, 243, 250),
+            // the one ember
+            mid: Color::Rgb(255, 106, 43),
+            text: Color::Rgb(222, 220, 230),
+            dim: Color::Rgb(94, 90, 110),
+            faint: Color::Rgb(38, 36, 46),
+            selected: Color::Rgb(38, 35, 47),
+            ink: Color::Rgb(5, 5, 6),
+        },
     }
 }
 
 /// The main colour: magenta, ice blue, violet, gold, teal, molten orange,
-/// glacier blue, phosphor green, petal pink, storm blue.
+/// glacier blue, phosphor green, petal pink, storm blue, obsidian's sheen.
 pub fn accent() -> Color {
     palette().accent
 }
@@ -428,6 +446,7 @@ pub fn mark() -> &'static str {
         Theme::Phosphor(_) => ">_",
         Theme::Sakura => "❀",
         Theme::Tempest => "ϟ",
+        Theme::Obsidian => "◆",
     }
 }
 
@@ -444,6 +463,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Phosphor(_) => ("█", ">"),
         Theme::Sakura => ("│", "❀"),
         Theme::Tempest => ("┃", "ϟ"),
+        Theme::Obsidian => ("▏", "◆"),
     }
 }
 
@@ -460,6 +480,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Phosphor(_) => ("█", "▌", "░"),
         Theme::Sakura => ("━", "❀", "┄"),
         Theme::Tempest => ("━", "ϟ", "╌"),
+        Theme::Obsidian => ("━", "✦", "┈"),
     }
 }
 
@@ -495,6 +516,19 @@ const FACETS: border::Set = border::Set {
     top_right: "◆",
     bottom_left: "◆",
     bottom_right: "◆",
+    vertical_left: "│",
+    vertical_right: "│",
+    horizontal_top: "─",
+    horizontal_bottom: "─",
+};
+
+/// Fine lines with two corners chipped off, the way a flake leaves glass,
+/// for Obsidian.
+const CHIPPED: border::Set = border::Set {
+    top_left: "◢",
+    top_right: "╮",
+    bottom_left: "╰",
+    bottom_right: "◤",
     vertical_left: "│",
     vertical_right: "│",
     horizontal_top: "─",
@@ -600,6 +634,14 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(" ϟ ", Style::new().fg(if focused { p.mid } else { p.dim })),
             ],
         ),
+        Theme::Obsidian => (
+            CHIPPED,
+            vec![
+                Span::styled(" ◆ ", Style::new().fg(if focused { p.accent } else { p.dim })),
+                Span::styled(spaced(&title.trim().to_uppercase()), Style::new().fg(if focused { p.highlight } else { p.dim })),
+                Span::styled(if focused { " ✦ " } else { "   " }, Style::new().fg(p.highlight)),
+            ],
+        ),
     };
     let mut block = Block::new().borders(Borders::ALL).border_set(set).border_style(edge);
     if !title.trim().is_empty() {
@@ -660,7 +702,24 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled(text.trim().to_uppercase(), Style::new().fg(colour).bold().italic()),
             Span::styled("⟧", Style::new().fg(colour)),
         ],
+        Theme::Obsidian => vec![
+            Span::styled("◣", Style::new().fg(colour)),
+            Span::styled(text.trim().to_uppercase(), Style::new().fg(colour).bold()),
+            Span::styled("◥", Style::new().fg(colour)),
+        ],
     }
+}
+
+/// Capitals tracked out, the way Obsidian letters its titles.
+fn spaced(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() * 2);
+    for (i, c) in text.chars().enumerate() {
+        if i > 0 && c != ' ' {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// Text running from one colour to another, character by character.
@@ -750,6 +809,13 @@ pub fn logo() -> Vec<Span<'static>> {
             spans.push(Span::styled("  ╱╲╱", Style::new().fg(p.dim)));
             spans
         }
+        Theme::Obsidian => {
+            let mut spans = vec![Span::styled("◆ ", Style::new().fg(p.accent).bold())];
+            spans.extend(gradient("Y T · T U I", p.highlight, p.accent, Style::new()));
+            spans.push(Span::styled("  ◢◤", Style::new().fg(p.dim)));
+            spans.push(Span::styled(" ·", Style::new().fg(p.mid)));
+            spans
+        }
     }
 }
 
@@ -778,6 +844,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
         Theme::Phosphor(_) => monitor(width),
         Theme::Sakura => moonlit_branch(width),
         Theme::Tempest => storm(width),
+        Theme::Obsidian => arrowhead(width),
     };
     // Every row the full width: centred as lines, the picture keeps its shape.
     let w = width.clamp(18, 44) as usize;
@@ -1026,6 +1093,23 @@ fn storm(width: u16) -> Vec<Line<'static>> {
     ], Some(("ϟ STORM WARNING ϟ", p.mid)))
 }
 
+/// A knapped arrowhead of black glass, its facets catching the light, a
+/// glint at its point, lying over cracks with ember in them.
+fn arrowhead(width: u16) -> Vec<Line<'static>> {
+    let p = palette();
+    let facet = mix(p.accent, p.ink, 0.55);
+    let shade = mix(p.accent, p.ink, 0.8);
+    picture(width, vec![
+        vec![("        ✦        ", p.highlight)],
+        vec![("       ╱", p.accent), ("◆", p.highlight), ("╲       ", p.accent)],
+        vec![("      ╱", p.accent), ("◢", facet), ("◣", shade), ("◢", facet), ("╲      ", p.accent)],
+        vec![("     ╱", p.accent), ("◥◤", shade), ("◢", facet), ("◣◥", shade), ("╲     ", p.accent)],
+        vec![("    ╱", p.accent), ("◢◣", facet), ("◥◤", shade), ("◢◣", facet), ("◥", shade), ("╲    ", p.accent)],
+        vec![("    ╲", p.accent), ("▔▔▔▔▔▔▔", p.dim), ("╱    ", p.accent)],
+        vec![("──╱╲───", p.faint), ("╲╱", p.mid), ("────", p.faint), ("╱╲", p.mid), ("──", p.faint)],
+    ], Some(("◆ VOLCANIC GLASS ◆", p.highlight)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1060,7 +1144,7 @@ mod tests {
     fn scene_rows_line_up() {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
         for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
-                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest] {
+                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian] {
             set(theme);
             let lines = scene(44);
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
@@ -1118,7 +1202,9 @@ mod tests {
         assert_eq!(Theme::Arcane(Colourway::Amethyst).next(), Theme::Eclipse);
         assert_eq!(Theme::Arcane(Colourway::Moonsteel).next(), Theme::Eclipse);
         assert_eq!(Theme::Abyss.next(), Theme::Forge);
-        assert_eq!(Theme::Tempest.next(), Theme::Neon);
+        assert_eq!(Theme::Tempest.next(), Theme::Obsidian);
+        assert_eq!(Theme::Obsidian.next(), Theme::Neon);
+        assert_eq!(Theme::parse("Obsidian"), Some(Theme::Obsidian));
         assert_eq!(Theme::parse("storm"), Some(Theme::Tempest));
         assert_eq!(Theme::parse("Eclipse"), Some(Theme::Eclipse));
         assert_eq!(Theme::parse("deep sea"), Some(Theme::Abyss));

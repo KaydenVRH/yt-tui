@@ -31,7 +31,7 @@ cargo install --git https://github.com/KaydenVRH/yt-tui
 ```
 
 yt-tui is part of a set with [kshell](https://github.com/KaydenVRH/kshell), the
-macOS desktop shell: it wears whichever of kshell's ten themes is on (see
+macOS desktop shell: it wears whichever of kshell's eleven themes is on (see
 [Look](#look)), and needs nothing from it.
 
 ## Your feeds
@@ -50,7 +50,7 @@ it, search still works.
 
 ## Look
 
-yt-tui wears the ten trademark looks shared with kshell, in true colour
+yt-tui wears the eleven trademark looks shared with kshell, in true colour
 (`src/theme.rs`):
 
 | | Neon | Stark | Arcane | Eclipse | Abyss |
@@ -69,14 +69,22 @@ yt-tui wears the ten trademark looks shared with kshell, in true colour
 | **Tags** | stamped plates (`▐…▌`) | ice (`◇ … ◇`) | inverse video | blossoms (`❀…`) | charged (`⟦ … ⟧`) |
 | **Empty screens** | an anvil throwing sparks over lava | the aurora over icy peaks | a monitor with a trace and a hex dump | a branch across the moon over a pond | a storm, rain and a lighthouse |
 
+| | Obsidian |
+|---|---|
+| **Feel** | volcanic glass |
+| **Colours** | a violet-grey sheen, cold white glints, one ember |
+| **Panels** | fine lines chipped at two corners, `◆ T I T L E ✦` |
+| **Tags** | shards (`◣ … ◥`) |
+| **Empty screens** | a knapped arrowhead over ember-lit cracks |
+
 The logo, the tab you're on, LIVE and the key hints are all tags; the selected
 and playing titles and the progress bar run in the theme's gradient.
 
 **Which one:** by default (`theme = auto`) yt-tui follows whichever of the
-ten kshell is wearing, live: switch kshell's theme and yt-tui changes with
+eleven kshell is wearing, live: switch kshell's theme and yt-tui changes with
 it within a second. Any other kshell theme keeps the last one. `theme = neon`
 (or `stark`, `arcane`, `eclipse`, `abyss`, `forge`, `frost`, `phosphor`,
-`sakura`, `tempest`) in the config, or `--theme`, keeps one; `t` cycles them
+`sakura`, `tempest`, `obsidian`) in the config, or `--theme`, keeps one; `t` cycles them
 for the session. Arcane also comes in kshell's colourways: `arcane-bloodmoon`,
 `arcane-verdant` and `arcane-moonsteel`, and Phosphor in
 `phosphor-ultraviolet` (followed from kshell too).
@@ -96,7 +104,7 @@ The terminal's own background is left alone.
 | `A` | autoplay the next result | `f` | fullscreen |
 | `1`–`5` / `[` `]` | Home, Subscriptions, Watch later, History, search | | |
 | `r` | reload the tab | | |
-| `t` | next look (all ten in turn) | | |
+| `t` | next look (all eleven in turn) | | |
 | `?` | help | `n` `p` | next / previous result |
 | `q` | quit | `q` / `esc` | back to results |
 
@@ -182,7 +190,7 @@ src/
   main.rs     terminal setup, options, the event loop
   app.rs      state, background jobs, key and mouse handling
   ui.rs       drawing: search, results, preview, player, help
-  theme.rs    the ten looks — palettes, panels, tags, scenes — and following kshell
+  theme.rs    the eleven looks — palettes, panels, tags, scenes — and following kshell
   youtube.rs  yt-dlp: search, link lookup, stream selection
   player.rs   playback: clock, frame pacing, seeking, picture fitting
   video.rs    ffmpeg decoder thread with recycled frame buffers
