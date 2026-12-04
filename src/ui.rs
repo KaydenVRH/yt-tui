@@ -572,7 +572,7 @@ mod tests {
     }
 
     fn app() -> App {
-        let settings = Settings { max_height: 1080, limits: Limits { max_width: 1920, max_fps: 30 }, results: 30, volume: 0.0, theme: Some(crate::theme::Theme::Neon) };
+        let settings = Settings { max_height: 1080, limits: Limits { max_width: 1920, max_fps: 30 }, results: 30, volume: 0.0, theme: Some(crate::theme::Theme::Neon(crate::theme::Sign::Magenta)) };
         let mut app = App::new(Some(Graphics::for_tests()), settings);
         app.results = (0..30).map(video).collect();
         app.list.select(Some(3));
@@ -637,7 +637,7 @@ mod tests {
                 assert!(text.to_lowercase().contains(&key.to_lowercase()), "{theme:?}: {key} → {text:?}");
             }
         }
-        crate::theme::set(crate::theme::Theme::Neon);
+        crate::theme::set(crate::theme::Theme::Neon(crate::theme::Sign::Magenta));
     }
 }
 

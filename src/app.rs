@@ -770,7 +770,7 @@ mod tests {
     }
 
     fn app() -> App {
-        let settings = Settings { max_height: 1080, limits: Limits { max_width: 1920, max_fps: 30 }, results: 30, volume: 0.0, theme: Some(crate::theme::Theme::Neon) };
+        let settings = Settings { max_height: 1080, limits: Limits { max_width: 1920, max_fps: 30 }, results: 30, volume: 0.0, theme: Some(crate::theme::Theme::Neon(crate::theme::Sign::Magenta)) };
         let mut app = App::new(None, settings);
         app.logged_in = false; // no yt-dlp calls in tests
         app

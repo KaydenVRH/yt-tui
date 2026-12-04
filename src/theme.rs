@@ -2,7 +2,8 @@
 //!
 //! - **Neon** — a cyberpunk city on tape: hot magenta and electric cyan with
 //!   sunset yellow, tags that lean forward (◢ … ◤), panels with cut corners and
-//!   `▸▸` readout titles, a synthwave sun on the empty screens.
+//!   `▸▸` readout titles, a synthwave sun on the empty screens. Or kshell's
+//!   Violet: electric violet and orchid, the sunset yellow kept.
 //! - **Stark** — a HUD: ice-blue light and Iron Man red, heavy corner brackets,
 //!   `[ READOUT ]` titles and `[KEY]` tags, an arc reactor on the empty screens.
 //! - **Arcane** — magic: violet into rose with a spectral spark, rounded panels
@@ -44,7 +45,7 @@ use std::time::SystemTime;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Theme {
-    Neon,
+    Neon(Sign),
     Stark,
     Arcane(Colourway),
     Eclipse,
@@ -59,14 +60,15 @@ pub enum Theme {
 
 impl Theme {
     pub const ALL: [Theme; 11] = [
-        Theme::Neon, Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
+        Theme::Neon(Sign::Magenta), Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
         Theme::Obsidian,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
-            Theme::Neon => "Neon",
+            Theme::Neon(Sign::Magenta) => "Neon",
+            Theme::Neon(Sign::Violet) => "Neon Violet",
             Theme::Stark => "Stark",
             Theme::Arcane(Colourway::Amethyst) => "Arcane",
             Theme::Arcane(Colourway::Bloodmoon) => "Arcane Bloodmoon",
@@ -87,7 +89,8 @@ impl Theme {
     /// A theme by name, as kshell or a person would write it.
     pub fn parse(name: &str) -> Option<Theme> {
         match name.trim().to_lowercase().replace(['-', '_'], " ").as_str() {
-            "neon" | "cyberpunk" | "synthwave" => Some(Theme::Neon),
+            "neon" | "cyberpunk" | "synthwave" => Some(Theme::Neon(Sign::Magenta)),
+            "neon violet" => Some(Theme::Neon(Sign::Violet)),
             "stark" | "hud" | "jarvis" => Some(Theme::Stark),
             "arcane" | "magic" => Some(Theme::Arcane(Colourway::Amethyst)),
             "arcane bloodmoon" | "bloodmoon" => Some(Theme::Arcane(Colourway::Bloodmoon)),
@@ -129,6 +132,17 @@ impl Colourway {
     const ALL: [Colourway; 4] = [Colourway::Amethyst, Colourway::Bloodmoon, Colourway::Verdant, Colourway::Moonsteel];
 }
 
+/// Neon's colours: its own magenta and cyan, or kshell's Violet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sign {
+    Magenta,
+    Violet,
+}
+
+impl Sign {
+    const ALL: [Sign; 2] = [Sign::Magenta, Sign::Violet];
+}
+
 /// Phosphor's colours: P1 green, or kshell's Ultraviolet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tube {
@@ -142,13 +156,14 @@ impl Tube {
 
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
-/// The look in the low four bits, its colourway (Arcane's or Phosphor's)
+/// The look in the low four bits, its colourway (Arcane's, Phosphor's or Neon's)
 /// above them.
 pub fn current() -> Theme {
     let v = CURRENT.load(Ordering::Relaxed) as usize;
     match Theme::ALL[(v & 15) % Theme::ALL.len()] {
         Theme::Arcane(_) => Theme::Arcane(Colourway::ALL[(v >> 4) % Colourway::ALL.len()]),
         Theme::Phosphor(_) => Theme::Phosphor(Tube::ALL[(v >> 4) % Tube::ALL.len()]),
+        Theme::Neon(_) => Theme::Neon(Sign::ALL[(v >> 4) % Sign::ALL.len()]),
         theme => theme,
     }
 }
@@ -157,6 +172,7 @@ pub fn set(theme: Theme) {
     let colourway = match theme {
         Theme::Arcane(c) => Colourway::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
         Theme::Phosphor(c) => Tube::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
+        Theme::Neon(c) => Sign::ALL.iter().position(|&w| w == c).unwrap_or(0) as u8,
         _ => 0,
     };
     CURRENT.store(theme.index() | colourway << 4, Ordering::Relaxed);
@@ -236,7 +252,17 @@ struct Palette {
 
 fn palette() -> Palette {
     match current() {
-        Theme::Neon => Palette {
+        Theme::Neon(Sign::Violet) => Palette {
+            accent: Color::Rgb(168, 58, 255),
+            highlight: Color::Rgb(228, 121, 255),
+            mid: Color::Rgb(255, 210, 63),
+            text: Color::Rgb(241, 228, 255),
+            dim: Color::Rgb(128, 96, 168),
+            faint: Color::Rgb(70, 38, 108),
+            selected: Color::Rgb(56, 14, 100),
+            ink: Color::Rgb(13, 3, 32),
+        },
+        Theme::Neon(Sign::Magenta) => Palette {
             accent: Color::Rgb(255, 46, 151),
             highlight: Color::Rgb(0, 240, 255),
             mid: Color::Rgb(255, 210, 63),
@@ -436,7 +462,7 @@ pub fn ink() -> Color {
 /// What leads a secondary line (a channel, a readout).
 pub fn mark() -> &'static str {
     match current() {
-        Theme::Neon => "▸▸",
+        Theme::Neon(_) => "▸▸",
         Theme::Stark => "//",
         Theme::Arcane(_) => "✦",
         Theme::Eclipse => "☾",
@@ -453,7 +479,7 @@ pub fn mark() -> &'static str {
 /// The armed row's markers: a bar at the edge and a pointer.
 pub fn cursor() -> (&'static str, &'static str) {
     match current() {
-        Theme::Neon => ("▌", "▸"),
+        Theme::Neon(_) => ("▌", "▸"),
         Theme::Stark => ("┃", "▶"),
         Theme::Arcane(_) => ("│", "✦"),
         Theme::Eclipse => ("│", "☾"),
@@ -470,7 +496,7 @@ pub fn cursor() -> (&'static str, &'static str) {
 /// The progress bar: filled, head, empty.
 pub fn track() -> (&'static str, &'static str, &'static str) {
     match current() {
-        Theme::Neon => ("━", "◆", "─"),
+        Theme::Neon(_) => ("━", "◆", "─"),
         Theme::Stark => ("━", "▮", "╌"),
         Theme::Arcane(_) => ("━", "✦", "┄"),
         Theme::Eclipse => ("━", "◐", "┈"),
@@ -553,7 +579,7 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
     let p = palette();
     let edge = Style::new().fg(if focused { p.accent } else { p.faint });
     let (set, spans) = match current() {
-        Theme::Neon => (
+        Theme::Neon(_) => (
             CUT,
             vec![
                 Span::raw(" "),
@@ -655,7 +681,7 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
 pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
     let text = text.into();
     match current() {
-        Theme::Neon => vec![
+        Theme::Neon(_) => vec![
             Span::styled("◢", Style::new().fg(colour)),
             Span::styled(text, Style::new().fg(ink()).bg(colour).bold()),
             Span::styled("◤", Style::new().fg(colour)),
@@ -748,7 +774,7 @@ pub fn mix(a: Color, b: Color, t: f64) -> Color {
 pub fn logo() -> Vec<Span<'static>> {
     let p = palette();
     match current() {
-        Theme::Neon => {
+        Theme::Neon(_) => {
             let mut spans = tag(" ▶ ", p.accent);
             spans.push(Span::raw(" "));
             spans.extend(gradient("YT//TUI", p.accent, p.highlight, Style::new().bold().italic()));
@@ -834,7 +860,7 @@ pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
 /// The picture for the empty and loading screens, `width` columns wide.
 pub fn scene(width: u16) -> Vec<Line<'static>> {
     let mut lines = match current() {
-        Theme::Neon => synthwave(width),
+        Theme::Neon(_) => synthwave(width),
         Theme::Stark => arc_reactor(width),
         Theme::Arcane(_) => magic_circle(width),
         Theme::Eclipse => eclipse(width),
@@ -1137,7 +1163,7 @@ mod tests {
                 }
             }
         }
-        set(Theme::Neon);
+        set(Theme::Neon(Sign::Magenta));
     }
 
     #[test]
@@ -1150,7 +1176,7 @@ mod tests {
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
             assert!(widths.windows(2).all(|w| w[0] == w[1]), "{theme:?}: {widths:?}");
         }
-        set(Theme::Neon);
+        set(Theme::Neon(Sign::Magenta));
     }
 
     #[test]
@@ -1175,7 +1201,7 @@ mod tests {
         assert_eq!(palette().accent, Color::Rgb(111, 159, 216));
         set(Theme::Tempest);
         assert_eq!(current(), Theme::Tempest);
-        set(Theme::Neon);
+        set(Theme::Neon(Sign::Magenta));
     }
 
     #[test]
@@ -1190,7 +1216,22 @@ mod tests {
         }
         assert_eq!(palette().accent, Color::Rgb(255, 79, 216));
         assert_eq!(Theme::Phosphor(Tube::Ultraviolet).next(), Theme::Sakura);
-        set(Theme::Neon);
+        set(Theme::Neon(Sign::Magenta));
+    }
+
+    #[test]
+    fn neon_keeps_its_signs() {
+        let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(kshell_theme("[theme]\nname = \"Neon Violet\"\n"), Some(Theme::Neon(Sign::Violet)));
+        for name in ["neon", "Neon Violet", "neon-violet"] {
+            let theme = Theme::parse(name).unwrap();
+            set(theme);
+            assert_eq!(current(), theme, "{name}");
+            assert_eq!(Theme::parse(theme.name()), Some(theme));
+        }
+        assert_eq!(palette().accent, Color::Rgb(168, 58, 255));
+        assert_eq!(Theme::Neon(Sign::Violet).next(), Theme::Stark);
+        set(Theme::Neon(Sign::Magenta));
     }
 
     #[test]
@@ -1198,12 +1239,12 @@ mod tests {
         assert_eq!(Theme::parse("ARCANE"), Some(Theme::Arcane(Colourway::Amethyst)));
         assert_eq!(Theme::parse("hud"), Some(Theme::Stark));
         assert_eq!(Theme::parse("auto"), None);
-        assert_eq!(Theme::Neon.next(), Theme::Stark);
+        assert_eq!(Theme::Neon(Sign::Magenta).next(), Theme::Stark);
         assert_eq!(Theme::Arcane(Colourway::Amethyst).next(), Theme::Eclipse);
         assert_eq!(Theme::Arcane(Colourway::Moonsteel).next(), Theme::Eclipse);
         assert_eq!(Theme::Abyss.next(), Theme::Forge);
         assert_eq!(Theme::Tempest.next(), Theme::Obsidian);
-        assert_eq!(Theme::Obsidian.next(), Theme::Neon);
+        assert_eq!(Theme::Obsidian.next(), Theme::Neon(Sign::Magenta));
         assert_eq!(Theme::parse("Obsidian"), Some(Theme::Obsidian));
         assert_eq!(Theme::parse("storm"), Some(Theme::Tempest));
         assert_eq!(Theme::parse("Eclipse"), Some(Theme::Eclipse));
