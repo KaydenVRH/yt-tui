@@ -8,7 +8,7 @@
 //! results = 30
 //! volume = 80
 //! theme = auto      # neon, stark, arcane, eclipse, abyss, forge, frost, phosphor,
-//!                    # sakura, tempest, obsidian, or auto: follow kshell; arcane also
+//!                    # sakura, tempest, obsidian, solitude, or auto: follow kshell; arcane also
 //!                    # comes as arcane-bloodmoon, arcane-verdant, arcane-moonsteel
 //! ```
 //!
@@ -26,7 +26,7 @@ pub struct Config {
     pub results: Option<u32>,
     pub volume: Option<f64>,
     /// `neon`, `stark`, `arcane`, `eclipse`, `abyss`, `forge`, `frost`, `phosphor`,
-    /// `sakura`, `tempest`, `obsidian`; anything else (or nothing) follows kshell.
+    /// `sakura`, `tempest`, `obsidian`, `solitude`; anything else (or nothing) follows kshell.
     pub theme: Option<String>,
 }
 

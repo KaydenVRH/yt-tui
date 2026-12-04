@@ -1,4 +1,4 @@
-//! The eleven trademark looks, shared with kshell:
+//! The twelve trademark looks, shared with kshell:
 //!
 //! - **Neon** — a cyberpunk city on tape: hot magenta and electric cyan with
 //!   sunset yellow, tags that lean forward (◢ … ◤), panels with cut corners and
@@ -28,8 +28,11 @@
 //! - **Obsidian** — volcanic glass: a violet-grey sheen and cold white glints
 //!   on near-pure black, one ember orange, panels chipped at two corners,
 //!   shard tags, a knapped arrowhead over ember-lit cracks.
+//! - **Solitude** — the quiet one: flat slate, square hairline panels with one
+//!   corner folded back, lowercase titles with an ember caret, a slate dusk
+//!   with the last of the sun on the horizon.
 //!
-//! By default the look follows whichever of the eleven kshell is wearing (its
+//! By default the look follows whichever of the twelve kshell is wearing (its
 //! `[theme] name`), live; `theme = …` in the config, `--theme` or `t` pick one.
 //! True colour throughout; the background is left to the terminal.
 
@@ -56,13 +59,14 @@ pub enum Theme {
     Sakura,
     Tempest,
     Obsidian,
+    Solitude,
 }
 
 impl Theme {
-    pub const ALL: [Theme; 11] = [
+    pub const ALL: [Theme; 12] = [
         Theme::Neon(Sign::Magenta), Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
-        Theme::Obsidian,
+        Theme::Obsidian, Theme::Solitude,
     ];
 
     pub fn name(self) -> &'static str {
@@ -83,6 +87,7 @@ impl Theme {
             Theme::Sakura => "Sakura",
             Theme::Tempest => "Tempest",
             Theme::Obsidian => "Obsidian",
+            Theme::Solitude => "Solitude",
         }
     }
 
@@ -105,6 +110,7 @@ impl Theme {
             "sakura" | "blossom" => Some(Theme::Sakura),
             "tempest" | "storm" => Some(Theme::Tempest),
             "obsidian" | "volcanic glass" => Some(Theme::Obsidian),
+            "solitude" | "slate" => Some(Theme::Solitude),
             _ => None,
         }
     }
@@ -423,11 +429,23 @@ fn palette() -> Palette {
             selected: Color::Rgb(38, 35, 47),
             ink: Color::Rgb(5, 5, 6),
         },
+        Theme::Solitude => Palette {
+            accent: Color::Rgb(168, 173, 176),
+            // the one ember
+            highlight: Color::Rgb(222, 97, 69),
+            mid: Color::Rgb(216, 124, 74),
+            text: Color::Rgb(202, 204, 204),
+            dim: Color::Rgb(121, 129, 134),
+            faint: Color::Rgb(44, 51, 55),
+            selected: Color::Rgb(52, 61, 65),
+            ink: Color::Rgb(16, 19, 21),
+        },
     }
 }
 
 /// The main colour: magenta, ice blue, violet, gold, teal, molten orange,
-/// glacier blue, phosphor green, petal pink, storm blue, obsidian's sheen.
+/// glacier blue, phosphor green, petal pink, storm blue, obsidian's sheen,
+/// slate.
 pub fn accent() -> Color {
     palette().accent
 }
@@ -473,6 +491,7 @@ pub fn mark() -> &'static str {
         Theme::Sakura => "❀",
         Theme::Tempest => "ϟ",
         Theme::Obsidian => "◆",
+        Theme::Solitude => "—",
     }
 }
 
@@ -490,6 +509,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Sakura => ("│", "❀"),
         Theme::Tempest => ("┃", "ϟ"),
         Theme::Obsidian => ("▏", "◆"),
+        Theme::Solitude => ("▎", "›"),
     }
 }
 
@@ -507,6 +527,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Sakura => ("━", "❀", "┄"),
         Theme::Tempest => ("━", "ϟ", "╌"),
         Theme::Obsidian => ("━", "✦", "┈"),
+        Theme::Solitude => ("━", "▎", "─"),
     }
 }
 
@@ -555,6 +576,18 @@ const CHIPPED: border::Set = border::Set {
     top_right: "╮",
     bottom_left: "╰",
     bottom_right: "◤",
+    vertical_left: "│",
+    vertical_right: "│",
+    horizontal_top: "─",
+    horizontal_bottom: "─",
+};
+
+/// Square hairlines with the top corner folded back, for Solitude.
+const FOLDED: border::Set = border::Set {
+    top_left: "╱",
+    top_right: "┐",
+    bottom_left: "└",
+    bottom_right: "┘",
     vertical_left: "│",
     vertical_right: "│",
     horizontal_top: "─",
@@ -668,6 +701,14 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(if focused { " ✦ " } else { "   " }, Style::new().fg(p.highlight)),
             ],
         ),
+        Theme::Solitude => (
+            FOLDED,
+            vec![
+                Span::raw(" "),
+                Span::styled(title.trim().to_lowercase(), Style::new().fg(if focused { p.text } else { p.dim })),
+                Span::styled(if focused { "_ " } else { "  " }, Style::new().fg(p.highlight).bold()),
+            ],
+        ),
     };
     let mut block = Block::new().borders(Borders::ALL).border_set(set).border_style(edge);
     if !title.trim().is_empty() {
@@ -732,6 +773,10 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled("◣", Style::new().fg(colour)),
             Span::styled(text.trim().to_uppercase(), Style::new().fg(colour).bold()),
             Span::styled("◥", Style::new().fg(colour)),
+        ],
+        Theme::Solitude => vec![
+            Span::styled("▎", Style::new().fg(colour)),
+            Span::styled(text.trim().to_lowercase(), Style::new().fg(colour)),
         ],
     }
 }
@@ -842,6 +887,11 @@ pub fn logo() -> Vec<Span<'static>> {
             spans.push(Span::styled(" ·", Style::new().fg(p.mid)));
             spans
         }
+        Theme::Solitude => vec![
+            Span::styled("▎", Style::new().fg(p.highlight)),
+            Span::styled("yt-tui", Style::new().fg(p.text)),
+            Span::styled("_", Style::new().fg(p.highlight).bold()),
+        ],
     }
 }
 
@@ -850,7 +900,7 @@ pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
     let mut spans = tag(key.to_string(), accent());
     let label = match current() {
         Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura => what.to_string(),
-        Theme::Phosphor(_) => what.to_lowercase(),
+        Theme::Phosphor(_) | Theme::Solitude => what.to_lowercase(),
         _ => what.to_uppercase(),
     };
     spans.push(Span::styled(format!(" {label}   "), Style::new().fg(dim())));
@@ -871,6 +921,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
         Theme::Sakura => moonlit_branch(width),
         Theme::Tempest => storm(width),
         Theme::Obsidian => arrowhead(width),
+        Theme::Solitude => dusk(width),
     };
     // Every row the full width: centred as lines, the picture keeps its shape.
     let w = width.clamp(18, 44) as usize;
@@ -1136,6 +1187,23 @@ fn arrowhead(width: u16) -> Vec<Line<'static>> {
     ], Some(("◆ VOLCANIC GLASS ◆", p.highlight)))
 }
 
+/// A slate dusk: ridges going back into the haze, the last of the sun on
+/// the horizon behind them.
+fn dusk(width: u16) -> Vec<Line<'static>> {
+    let p = palette();
+    let far = mix(p.dim, p.ink, 0.35);
+    let near = mix(p.dim, p.ink, 0.65);
+    // every row 17 wide
+    picture(width, vec![
+        vec![("  ·          ·   ", p.faint)],
+        vec![("           ", p.ink), ("▁▂▁", p.highlight), ("   ", p.ink)],
+        vec![("──────────", far), ("▔▔▔▔▔", p.mid), ("──", far)],
+        vec![("    ╱╲    ", far), ("╱╲", p.highlight), ("     ", far)],
+        vec![("╱╲╱    ╲╱╲╱  ╲╱╲ ", far)],
+        vec![("    ╲╱    ╲╱     ", near)],
+    ], Some(("— solitude —", p.dim)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1170,7 +1238,7 @@ mod tests {
     fn scene_rows_line_up() {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
         for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
-                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian] {
+                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian, Theme::Solitude] {
             set(theme);
             let lines = scene(44);
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
@@ -1244,7 +1312,10 @@ mod tests {
         assert_eq!(Theme::Arcane(Colourway::Moonsteel).next(), Theme::Eclipse);
         assert_eq!(Theme::Abyss.next(), Theme::Forge);
         assert_eq!(Theme::Tempest.next(), Theme::Obsidian);
-        assert_eq!(Theme::Obsidian.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(Theme::Obsidian.next(), Theme::Solitude);
+        assert_eq!(Theme::Solitude.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(Theme::parse("Solitude"), Some(Theme::Solitude));
+        assert_eq!(kshell_theme("[theme]\nname = \"Solitude\"\n"), Some(Theme::Solitude));
         assert_eq!(Theme::parse("Obsidian"), Some(Theme::Obsidian));
         assert_eq!(Theme::parse("storm"), Some(Theme::Tempest));
         assert_eq!(Theme::parse("Eclipse"), Some(Theme::Eclipse));
