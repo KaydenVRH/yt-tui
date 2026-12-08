@@ -1,4 +1,4 @@
-//! The twelve trademark looks, shared with kshell:
+//! The thirteen trademark looks, shared with kshell:
 //!
 //! - **Neon** — a cyberpunk city on tape: hot magenta and electric cyan with
 //!   sunset yellow, tags that lean forward (◢ … ◤), panels with cut corners and
@@ -31,8 +31,11 @@
 //! - **Solitude** — the quiet one: flat slate, square hairline panels with one
 //!   corner folded back, lowercase titles with an ember caret, a slate dusk
 //!   with the last of the sun on the horizon.
+//! - **Dusk** — kshell's calm look: lavender running into peach on a
+//!   plum-indigo evening, rounded panels with a two-colour dash before the
+//!   title, soft pill tags, the afterglow over still water.
 //!
-//! By default the look follows whichever of the twelve kshell is wearing (its
+//! By default the look follows whichever of the thirteen kshell is wearing (its
 //! `[theme] name`), live; `theme = …` in the config, `--theme` or `t` pick one.
 //! True colour throughout; the background is left to the terminal.
 
@@ -60,13 +63,14 @@ pub enum Theme {
     Tempest,
     Obsidian,
     Solitude,
+    Dusk,
 }
 
 impl Theme {
-    pub const ALL: [Theme; 12] = [
+    pub const ALL: [Theme; 13] = [
         Theme::Neon(Sign::Magenta), Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
-        Theme::Obsidian, Theme::Solitude,
+        Theme::Obsidian, Theme::Solitude, Theme::Dusk,
     ];
 
     pub fn name(self) -> &'static str {
@@ -88,6 +92,7 @@ impl Theme {
             Theme::Tempest => "Tempest",
             Theme::Obsidian => "Obsidian",
             Theme::Solitude => "Solitude",
+            Theme::Dusk => "Dusk",
         }
     }
 
@@ -111,6 +116,7 @@ impl Theme {
             "tempest" | "storm" => Some(Theme::Tempest),
             "obsidian" | "volcanic glass" => Some(Theme::Obsidian),
             "solitude" | "slate" => Some(Theme::Solitude),
+            "dusk" | "evening" => Some(Theme::Dusk),
             _ => None,
         }
     }
@@ -440,6 +446,18 @@ fn palette() -> Palette {
             selected: Color::Rgb(52, 61, 65),
             ink: Color::Rgb(16, 19, 21),
         },
+        Theme::Dusk => Palette {
+            // lavender running into peach
+            accent: Color::Rgb(179, 157, 242),
+            highlight: Color::Rgb(244, 174, 138),
+            // rose
+            mid: Color::Rgb(229, 143, 182),
+            text: Color::Rgb(228, 220, 243),
+            dim: Color::Rgb(138, 128, 166),
+            faint: Color::Rgb(52, 43, 87),
+            selected: Color::Rgb(52, 43, 87),
+            ink: Color::Rgb(22, 18, 42),
+        },
     }
 }
 
@@ -492,6 +510,7 @@ pub fn mark() -> &'static str {
         Theme::Tempest => "ϟ",
         Theme::Obsidian => "◆",
         Theme::Solitude => "—",
+        Theme::Dusk => "◦",
     }
 }
 
@@ -510,6 +529,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Tempest => ("┃", "ϟ"),
         Theme::Obsidian => ("▏", "◆"),
         Theme::Solitude => ("▎", "›"),
+        Theme::Dusk => ("▏", "●"),
     }
 }
 
@@ -528,6 +548,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Tempest => ("━", "ϟ", "╌"),
         Theme::Obsidian => ("━", "✦", "┈"),
         Theme::Solitude => ("━", "▎", "─"),
+        Theme::Dusk => ("━", "●", "┈"),
     }
 }
 
@@ -709,6 +730,14 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(if focused { "_ " } else { "  " }, Style::new().fg(p.highlight).bold()),
             ],
         ),
+        Theme::Dusk => {
+            // the two colours meeting in a short dash, then the title
+            let (a, b) = if focused { (p.accent, p.highlight) } else { (p.faint, p.faint) };
+            let mut spans = vec![Span::raw(" ")];
+            spans.extend(gradient("━━", a, b, Style::new()));
+            spans.push(Span::styled(format!(" {} ", title.trim()), Style::new().fg(if focused { p.text } else { p.dim }).bold()));
+            (border::ROUNDED, spans)
+        }
     };
     let mut block = Block::new().borders(Borders::ALL).border_set(set).border_style(edge);
     if !title.trim().is_empty() {
@@ -778,6 +807,15 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled("▎", Style::new().fg(colour)),
             Span::styled(text.trim().to_lowercase(), Style::new().fg(colour)),
         ],
+        // a soft pill: the colour washed over the ground, the text in it
+        Theme::Dusk => {
+            let wash = mix(colour, ink(), 0.72);
+            vec![
+                Span::styled("\u{e0b6}", Style::new().fg(wash)),
+                Span::styled(text, Style::new().fg(colour).bg(wash)),
+                Span::styled("\u{e0b4}", Style::new().fg(wash)),
+            ]
+        }
     }
 }
 
@@ -892,6 +930,11 @@ pub fn logo() -> Vec<Span<'static>> {
             Span::styled("yt-tui", Style::new().fg(p.text)),
             Span::styled("_", Style::new().fg(p.highlight).bold()),
         ],
+        Theme::Dusk => {
+            let mut spans = gradient("━━ ", p.accent, p.highlight, Style::new());
+            spans.extend(gradient("yt-tui", p.text, p.accent, Style::new().bold()));
+            spans
+        }
     }
 }
 
@@ -899,7 +942,7 @@ pub fn logo() -> Vec<Span<'static>> {
 pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
     let mut spans = tag(key.to_string(), accent());
     let label = match current() {
-        Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura => what.to_string(),
+        Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura | Theme::Dusk => what.to_string(),
         Theme::Phosphor(_) | Theme::Solitude => what.to_lowercase(),
         _ => what.to_uppercase(),
     };
@@ -922,6 +965,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
         Theme::Tempest => storm(width),
         Theme::Obsidian => arrowhead(width),
         Theme::Solitude => dusk(width),
+        Theme::Dusk => afterglow(width),
     };
     // Every row the full width: centred as lines, the picture keeps its shape.
     let w = width.clamp(18, 44) as usize;
@@ -1204,6 +1248,22 @@ fn dusk(width: u16) -> Vec<Line<'static>> {
     ], Some(("— solitude —", p.dim)))
 }
 
+/// The sun just gone: a few early stars over lavender, the peach afterglow on
+/// the horizon, and its light lying on still water.
+fn afterglow(width: u16) -> Vec<Line<'static>> {
+    let p = palette();
+    let sky = mix(p.accent, p.ink, 0.45);
+    let water = mix(p.accent, p.ink, 0.65);
+    // every row 17 wide
+    picture(width, vec![
+        vec![("  ·      ", p.dim), ("✦", p.accent), ("     · ", p.dim)],
+        vec![("       ", p.ink), ("▁▂▃▂▁", p.highlight), ("     ", p.ink)],
+        vec![("──────", sky), ("▔▔▔▔▔", p.highlight), ("──────", sky)],
+        vec![("     ", p.ink), ("─ ━━━ ─", mix(p.highlight, p.ink, 0.35)), ("     ", p.ink)],
+        vec![("  ─   ", water), ("─ ─ ─", mix(p.mid, p.ink, 0.5)), ("   ─  ", water)],
+    ], Some(("◦ dusk ◦", p.dim)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1238,7 +1298,8 @@ mod tests {
     fn scene_rows_line_up() {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
         for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
-                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian, Theme::Solitude] {
+                      Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian, Theme::Solitude,
+                      Theme::Dusk] {
             set(theme);
             let lines = scene(44);
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
@@ -1313,7 +1374,9 @@ mod tests {
         assert_eq!(Theme::Abyss.next(), Theme::Forge);
         assert_eq!(Theme::Tempest.next(), Theme::Obsidian);
         assert_eq!(Theme::Obsidian.next(), Theme::Solitude);
-        assert_eq!(Theme::Solitude.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(Theme::Solitude.next(), Theme::Dusk);
+        assert_eq!(Theme::Dusk.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(kshell_theme("[theme]\nname = \"Dusk\"\n"), Some(Theme::Dusk));
         assert_eq!(Theme::parse("Solitude"), Some(Theme::Solitude));
         assert_eq!(kshell_theme("[theme]\nname = \"Solitude\"\n"), Some(Theme::Solitude));
         assert_eq!(Theme::parse("Obsidian"), Some(Theme::Obsidian));

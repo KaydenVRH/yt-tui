@@ -38,7 +38,7 @@ options:
   --results N      search results to fetch (default 30)
   --volume N       starting volume, 0-100 (default 80)
   --theme NAME     neon, stark, arcane, eclipse, abyss, forge, frost, phosphor,
-                   sakura, tempest, obsidian or solitude; auto (the default)
+                   sakura, tempest, obsidian, solitude or dusk; auto (the default)
                    follows
                    kshell.
                    arcane-bloodmoon, -verdant and -moonsteel recolour Arcane
@@ -49,7 +49,7 @@ config file: ~/.config/yt-tui/config, e.g.
   fps = 30 / quality = 1080 / max_width = 1920 / results = 30 / volume = 80
   theme = auto                      or neon / stark / arcane / eclipse / abyss /
                                     forge / frost / phosphor / sakura / tempest /
-                                    obsidian / solitude
+                                    obsidian / solitude / dusk
 
 environment:
   YT_TUI_GRAPHICS=on|off      force kitty graphics on or off
@@ -190,9 +190,9 @@ fn parse_args() -> Result<(Settings, Option<String>)> {
                 Some(name) if name == "auto" => settings.theme = None,
                 Some(name) => match theme::Theme::parse(&name) {
                     Some(theme) => settings.theme = Some(theme),
-                    None => bail!("--theme is one of the twelve looks (see --help) or auto"),
+                    None => bail!("--theme is one of the thirteen looks (see --help) or auto"),
                 },
-                None => bail!("--theme is one of the twelve looks (see --help) or auto"),
+                None => bail!("--theme is one of the thirteen looks (see --help) or auto"),
             },
             s if s.starts_with("--") => bail!("unknown option {s} (see --help)"),
             _ => words.push(arg),
