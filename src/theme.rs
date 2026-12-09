@@ -117,7 +117,8 @@ impl Theme {
             "tempest" | "storm" => Some(Theme::Tempest),
             "obsidian" | "volcanic glass" => Some(Theme::Obsidian),
             "solitude" | "slate" => Some(Theme::Solitude),
-            "dusk" | "evening" => Some(Theme::Dusk),
+            // its variants are other skies, the same look
+            "dusk" | "evening" | "dusk orbit" | "dusk nebula" | "dusk rings" | "dusk lake" => Some(Theme::Dusk),
             _ => None,
         }
     }
@@ -1383,6 +1384,7 @@ mod tests {
         assert_eq!(Theme::Solitude.next(), Theme::Dusk);
         assert_eq!(Theme::Dusk.next(), Theme::Neon(Sign::Magenta));
         assert_eq!(kshell_theme("[theme]\nname = \"Dusk\"\n"), Some(Theme::Dusk));
+        assert_eq!(kshell_theme("[theme]\nname = \"Dusk Nebula\"\n"), Some(Theme::Dusk));
         assert_eq!(Theme::parse("Solitude"), Some(Theme::Solitude));
         assert_eq!(kshell_theme("[theme]\nname = \"Solitude\"\n"), Some(Theme::Solitude));
         assert_eq!(Theme::parse("Obsidian"), Some(Theme::Obsidian));
