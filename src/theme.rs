@@ -1,4 +1,4 @@
-//! The thirteen trademark looks, shared with kshell:
+//! The fourteen looks, shared with kshell:
 //!
 //! - **Neon** — a cyberpunk city on tape: hot magenta and electric cyan with
 //!   sunset yellow, tags that lean forward (◢ … ◤), panels with cut corners and
@@ -35,8 +35,12 @@
 //!   a plum-indigo night, rounded panels with a star and a two-colour dash
 //!   before the title, soft pill tags, `✧` stars for marks, a ringed planet
 //!   among the stars.
+//! - **Chameleon** — kshell's theme with no colours of its own: Solitude's
+//!   quiet look in whatever the wallpaper's colours are, read from the
+//!   palette kshell writes (`~/.config/kshell/chameleon.json`) and read again
+//!   whenever it changes.
 //!
-//! By default the look follows whichever of the thirteen kshell is wearing (its
+//! By default the look follows whichever of the fourteen kshell is wearing (its
 //! `[theme] name`), live; `theme = …` in the config, `--theme` or `t` pick one.
 //! True colour throughout; the background is left to the terminal.
 
@@ -65,13 +69,16 @@ pub enum Theme {
     Obsidian,
     Solitude,
     Dusk,
+    /// kshell's Chameleon: Solitude's quiet look in the wallpaper's own
+    /// colours, read from the palette kshell writes (and re-read when it does).
+    Chameleon,
 }
 
 impl Theme {
-    pub const ALL: [Theme; 13] = [
+    pub const ALL: [Theme; 14] = [
         Theme::Neon(Sign::Magenta), Theme::Stark, Theme::Arcane(Colourway::Amethyst), Theme::Eclipse, Theme::Abyss,
         Theme::Forge, Theme::Frost, Theme::Phosphor(Tube::Green), Theme::Sakura, Theme::Tempest,
-        Theme::Obsidian, Theme::Solitude, Theme::Dusk,
+        Theme::Obsidian, Theme::Solitude, Theme::Dusk, Theme::Chameleon,
     ];
 
     pub fn name(self) -> &'static str {
@@ -94,6 +101,7 @@ impl Theme {
             Theme::Obsidian => "Obsidian",
             Theme::Solitude => "Solitude",
             Theme::Dusk => "Dusk",
+            Theme::Chameleon => "Chameleon",
         }
     }
 
@@ -121,6 +129,7 @@ impl Theme {
             "solitude" | "slate" => Some(Theme::Solitude),
             // its variants are other skies, the same look
             "dusk" | "evening" | "dusk orbit" | "dusk nebula" | "dusk rings" | "dusk lake" => Some(Theme::Dusk),
+            "chameleon" | "wallpaper" => Some(Theme::Chameleon),
             _ => None,
         }
     }
@@ -226,7 +235,12 @@ impl Follower {
         let Some(theme) = std::fs::read_to_string(path).ok().and_then(|text| kshell_theme(&text)) else {
             return false;
         };
-        let changed = theme != current();
+        let mut changed = theme != current();
+        if theme == Theme::Chameleon {
+            // the wallpaper changed under it: same look, new colours
+            reload_chameleon();
+            changed = true;
+        }
         set(theme);
         changed
     }
@@ -253,8 +267,59 @@ pub fn kshell_theme(config: &str) -> Option<Theme> {
     None
 }
 
+// MARK: - Chameleon's colours
+
+/// The wallpaper's palette as kshell last wrote it, `None` until read.
+static CHAMELEON: std::sync::RwLock<Option<Palette>> = std::sync::RwLock::new(None);
+
+/// Read `~/.config/kshell/chameleon.json` again (kshell rewrote it).
+pub fn reload_chameleon() {
+    let read = || -> Option<Palette> {
+        let home = std::env::var_os("HOME")?;
+        let text = std::fs::read_to_string(PathBuf::from(home).join(".config/kshell/chameleon.json")).ok()?;
+        let json: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let p = json.get("palette")?;
+        let colour = |key: &str| -> Option<Color> {
+            let hex = p.get(key)?.as_str()?.trim_start_matches('#');
+            let v = u32::from_str_radix(hex.get(..6)?, 16).ok()?;
+            Some(Color::Rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
+        };
+        Some(Palette {
+            accent: colour("accent")?,
+            highlight: colour("highlight")?,
+            mid: colour("mid")?,
+            text: colour("text")?,
+            dim: colour("dim")?,
+            faint: colour("bg_light")?,
+            selected: colour("selection")?,
+            ink: colour("bg")?,
+        })
+    };
+    if let Ok(mut slot) = CHAMELEON.write() {
+        *slot = read();
+    }
+}
+
+fn chameleon_palette() -> Palette {
+    if CHAMELEON.read().map(|p| p.is_none()).unwrap_or(true) {
+        reload_chameleon();
+    }
+    CHAMELEON.read().ok().and_then(|p| *p).unwrap_or(Palette {
+        // until kshell has written one: Dusk's
+        accent: Color::Rgb(179, 157, 242),
+        highlight: Color::Rgb(244, 174, 138),
+        mid: Color::Rgb(229, 143, 182),
+        text: Color::Rgb(228, 220, 243),
+        dim: Color::Rgb(138, 128, 166),
+        faint: Color::Rgb(52, 43, 87),
+        selected: Color::Rgb(52, 43, 87),
+        ink: Color::Rgb(22, 18, 42),
+    })
+}
+
 // MARK: - colours
 
+#[derive(Clone, Copy)]
 struct Palette {
     accent: Color,
     highlight: Color,
@@ -451,6 +516,7 @@ fn palette() -> Palette {
             selected: Color::Rgb(52, 61, 65),
             ink: Color::Rgb(16, 19, 21),
         },
+        Theme::Chameleon => chameleon_palette(),
         Theme::Dusk => Palette {
             // lavender running into peach
             accent: Color::Rgb(179, 157, 242),
@@ -514,7 +580,7 @@ pub fn mark() -> &'static str {
         Theme::Sakura => "❀",
         Theme::Tempest => "ϟ",
         Theme::Obsidian => "◆",
-        Theme::Solitude => "—",
+        Theme::Solitude | Theme::Chameleon => "—",
         Theme::Dusk => "✧",
     }
 }
@@ -533,7 +599,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Sakura => ("│", "❀"),
         Theme::Tempest => ("┃", "ϟ"),
         Theme::Obsidian => ("▏", "◆"),
-        Theme::Solitude => ("▎", "›"),
+        Theme::Solitude | Theme::Chameleon => ("▎", "›"),
         Theme::Dusk => ("▏", "✧"),
     }
 }
@@ -552,7 +618,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Sakura => ("━", "❀", "┄"),
         Theme::Tempest => ("━", "ϟ", "╌"),
         Theme::Obsidian => ("━", "✦", "┈"),
-        Theme::Solitude => ("━", "▎", "─"),
+        Theme::Solitude | Theme::Chameleon => ("━", "▎", "─"),
         Theme::Dusk => ("━", "✧", "⋅"),
     }
 }
@@ -727,7 +793,7 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
                 Span::styled(if focused { " ✦ " } else { "   " }, Style::new().fg(p.highlight)),
             ],
         ),
-        Theme::Solitude => (
+        Theme::Solitude | Theme::Chameleon => (
             FOLDED,
             vec![
                 Span::raw(" "),
@@ -811,7 +877,7 @@ pub fn tag(text: impl Into<String>, colour: Color) -> Vec<Span<'static>> {
             Span::styled(text.trim().to_uppercase(), Style::new().fg(colour).bold()),
             Span::styled("◥", Style::new().fg(colour)),
         ],
-        Theme::Solitude => vec![
+        Theme::Solitude | Theme::Chameleon => vec![
             Span::styled("▎", Style::new().fg(colour)),
             Span::styled(text.trim().to_lowercase(), Style::new().fg(colour)),
         ],
@@ -933,7 +999,7 @@ pub fn logo() -> Vec<Span<'static>> {
             spans.push(Span::styled(" ·", Style::new().fg(p.mid)));
             spans
         }
-        Theme::Solitude => vec![
+        Theme::Solitude | Theme::Chameleon => vec![
             Span::styled("▎", Style::new().fg(p.highlight)),
             Span::styled("yt-tui", Style::new().fg(p.text)),
             Span::styled("_", Style::new().fg(p.highlight).bold()),
@@ -952,7 +1018,7 @@ pub fn hint(key: &str, what: &str) -> Vec<Span<'static>> {
     let mut spans = tag(key.to_string(), accent());
     let label = match current() {
         Theme::Arcane(_) | Theme::Abyss | Theme::Frost | Theme::Sakura | Theme::Dusk => what.to_string(),
-        Theme::Phosphor(_) | Theme::Solitude => what.to_lowercase(),
+        Theme::Phosphor(_) | Theme::Solitude | Theme::Chameleon => what.to_lowercase(),
         _ => what.to_uppercase(),
     };
     spans.push(Span::styled(format!(" {label}   "), Style::new().fg(dim())));
@@ -973,7 +1039,7 @@ pub fn scene(width: u16) -> Vec<Line<'static>> {
         Theme::Sakura => moonlit_branch(width),
         Theme::Tempest => storm(width),
         Theme::Obsidian => arrowhead(width),
-        Theme::Solitude => dusk(width),
+        Theme::Solitude | Theme::Chameleon => dusk(width),
         Theme::Dusk => afterglow(width),
     };
     // Every row the full width: centred as lines, the picture keeps its shape.
@@ -1308,7 +1374,7 @@ mod tests {
         let _turn = LOOK.lock().unwrap_or_else(|e| e.into_inner());
         for theme in [Theme::Stark, Theme::Arcane(Colourway::Moonsteel), Theme::Eclipse, Theme::Abyss, Theme::Forge, Theme::Frost,
                       Theme::Phosphor(Tube::Ultraviolet), Theme::Sakura, Theme::Tempest, Theme::Obsidian, Theme::Solitude,
-                      Theme::Dusk] {
+                      Theme::Dusk, Theme::Chameleon] {
             set(theme);
             let lines = scene(44);
             let widths: Vec<usize> = lines.iter().take(5).map(|l| l.width()).collect();
@@ -1384,7 +1450,9 @@ mod tests {
         assert_eq!(Theme::Tempest.next(), Theme::Obsidian);
         assert_eq!(Theme::Obsidian.next(), Theme::Solitude);
         assert_eq!(Theme::Solitude.next(), Theme::Dusk);
-        assert_eq!(Theme::Dusk.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(Theme::Dusk.next(), Theme::Chameleon);
+        assert_eq!(Theme::Chameleon.next(), Theme::Neon(Sign::Magenta));
+        assert_eq!(Theme::parse("Chameleon"), Some(Theme::Chameleon));
         assert_eq!(kshell_theme("[theme]\nname = \"Dusk\"\n"), Some(Theme::Dusk));
         assert_eq!(kshell_theme("[theme]\nname = \"Dusk Nebula\"\n"), Some(Theme::Dusk));
         assert_eq!(Theme::parse("Solitude"), Some(Theme::Solitude));

@@ -190,9 +190,9 @@ fn parse_args() -> Result<(Settings, Option<String>)> {
                 Some(name) if name == "auto" => settings.theme = None,
                 Some(name) => match theme::Theme::parse(&name) {
                     Some(theme) => settings.theme = Some(theme),
-                    None => bail!("--theme is one of the thirteen looks (see --help) or auto"),
+                    None => bail!("--theme is one of the fourteen looks (see --help) or auto"),
                 },
-                None => bail!("--theme is one of the thirteen looks (see --help) or auto"),
+                None => bail!("--theme is one of the fourteen looks (see --help) or auto"),
             },
             s if s.starts_with("--") => bail!("unknown option {s} (see --help)"),
             _ => words.push(arg),

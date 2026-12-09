@@ -31,7 +31,7 @@ cargo install --git https://github.com/KaydenVRH/yt-tui
 ```
 
 yt-tui is part of a set with [kshell](https://github.com/KaydenVRH/kshell), the
-macOS desktop shell: it wears whichever of kshell's thirteen themes is on (see
+macOS desktop shell: it wears whichever of kshell's fourteen looks is on (see
 [Look](#look)), and needs nothing from it.
 
 ## Your feeds
@@ -50,7 +50,7 @@ it, search still works.
 
 ## Look
 
-yt-tui wears the thirteen trademark looks shared with kshell, in true colour
+yt-tui wears the fourteen looks shared with kshell, in true colour
 (`src/theme.rs`):
 
 | | Neon | Stark | Arcane | Eclipse | Abyss |
@@ -69,19 +69,19 @@ yt-tui wears the thirteen trademark looks shared with kshell, in true colour
 | **Tags** | stamped plates (`▐…▌`) | ice (`◇ … ◇`) | inverse video | blossoms (`❀…`) | charged (`⟦ … ⟧`) |
 | **Empty screens** | an anvil throwing sparks over lava | the aurora over icy peaks | a monitor with a trace and a hex dump | a branch across the moon over a pond | a storm, rain and a lighthouse |
 
-| | Obsidian | Solitude | Dusk |
-|---|---|---|---|
-| **Feel** | volcanic glass | the quiet one | the sky just after sunset (kshell's calm look) |
-| **Colours** | a violet-grey sheen, cold white glints, one ember | flat slate, one ember | lavender running into peach, rose |
-| **Panels** | fine lines chipped at two corners, `◆ T I T L E ✦` | square hairlines, one corner folded, `title_` with an ember caret | rounded, `━━ Title` with a lavender-to-peach dash |
-| **Tags** | shards (`◣ … ◥`) | an ember bar (`▎key`), lowercase | soft pills, the colour washed over the ground |
-| **Empty screens** | a knapped arrowhead over ember-lit cracks | ridges at dusk, the last of the sun on the horizon | the afterglow over still water, the first stars |
+| | Obsidian | Solitude | Dusk | Chameleon |
+|---|---|---|---|---|
+| **Feel** | volcanic glass | the quiet one | the sky just after sunset (kshell's calm look) | whatever your wallpaper is |
+| **Colours** | a violet-grey sheen, cold white glints, one ember | flat slate, one ember | lavender running into peach, rose | the wallpaper's own, read from kshell's palette and followed live |
+| **Panels** | fine lines chipped at two corners, `◆ T I T L E ✦` | square hairlines, one corner folded, `title_` with an ember caret | rounded, `━━ Title` with a lavender-to-peach dash | Solitude's |
+| **Tags** | shards (`◣ … ◥`) | an ember bar (`▎key`), lowercase | soft pills, the colour washed over the ground | Solitude's |
+| **Empty screens** | a knapped arrowhead over ember-lit cracks | ridges at dusk, the last of the sun on the horizon | the afterglow over still water, the first stars | Solitude's ridges, in its colours |
 
 The logo, the tab you're on, LIVE and the key hints are all tags; the selected
 and playing titles and the progress bar run in the theme's gradient.
 
 **Which one:** by default (`theme = auto`) yt-tui follows whichever of the
-thirteen kshell is wearing, live: switch kshell's theme and yt-tui changes with
+fourteen kshell is wearing, live: switch kshell's theme and yt-tui changes with
 it within a second. Any other kshell theme keeps the last one. `theme = neon`
 (or `stark`, `arcane`, `eclipse`, `abyss`, `forge`, `frost`, `phosphor`,
 `sakura`, `tempest`, `obsidian`, `solitude`, `dusk`) in the config, or `--theme`, keeps one; `t` cycles them
