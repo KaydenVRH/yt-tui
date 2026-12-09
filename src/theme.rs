@@ -107,7 +107,9 @@ impl Theme {
             "arcane bloodmoon" | "bloodmoon" => Some(Theme::Arcane(Colourway::Bloodmoon)),
             "arcane verdant" | "verdant" => Some(Theme::Arcane(Colourway::Verdant)),
             "arcane moonsteel" | "moonsteel" => Some(Theme::Arcane(Colourway::Moonsteel)),
-            "eclipse" | "totality" | "celestial" => Some(Theme::Eclipse),
+            // and its other skies
+            "eclipse" | "totality" | "celestial" | "eclipse blood moon" | "eclipse ring of fire" | "eclipse aurora"
+            | "eclipse binary" | "eclipse corona" => Some(Theme::Eclipse),
             "abyss" | "deep" | "deep sea" => Some(Theme::Abyss),
             "forge" | "smithy" => Some(Theme::Forge),
             "frost" | "polar" | "aurora" => Some(Theme::Frost),
