@@ -31,9 +31,10 @@
 //! - **Solitude** — the quiet one: flat slate, square hairline panels with one
 //!   corner folded back, lowercase titles with a bone-white caret, the Milky
 //!   Way over a lone figure holding a star, drawn in ink on old paper.
-//! - **Dusk** — kshell's calm look: lavender running into peach on a
-//!   plum-indigo evening, rounded panels with a two-colour dash before the
-//!   title, soft pill tags, the afterglow over still water.
+//! - **Dusk** — the evening seen from orbit: lavender running into peach on
+//!   a plum-indigo night, rounded panels with a star and a two-colour dash
+//!   before the title, soft pill tags, `✧` stars for marks, a ringed planet
+//!   among the stars.
 //!
 //! By default the look follows whichever of the thirteen kshell is wearing (its
 //! `[theme] name`), live; `theme = …` in the config, `--theme` or `t` pick one.
@@ -511,7 +512,7 @@ pub fn mark() -> &'static str {
         Theme::Tempest => "ϟ",
         Theme::Obsidian => "◆",
         Theme::Solitude => "—",
-        Theme::Dusk => "◦",
+        Theme::Dusk => "✧",
     }
 }
 
@@ -530,7 +531,7 @@ pub fn cursor() -> (&'static str, &'static str) {
         Theme::Tempest => ("┃", "ϟ"),
         Theme::Obsidian => ("▏", "◆"),
         Theme::Solitude => ("▎", "›"),
-        Theme::Dusk => ("▏", "●"),
+        Theme::Dusk => ("▏", "✧"),
     }
 }
 
@@ -549,7 +550,7 @@ pub fn track() -> (&'static str, &'static str, &'static str) {
         Theme::Tempest => ("━", "ϟ", "╌"),
         Theme::Obsidian => ("━", "✦", "┈"),
         Theme::Solitude => ("━", "▎", "─"),
-        Theme::Dusk => ("━", "●", "┈"),
+        Theme::Dusk => ("━", "✧", "⋅"),
     }
 }
 
@@ -732,9 +733,12 @@ pub fn panel(title: impl Into<String>, focused: bool) -> Block<'static> {
             ],
         ),
         Theme::Dusk => {
-            // the two colours meeting in a short dash, then the title
+            // a star, the two colours meeting in a short dash, then the title
             let (a, b) = if focused { (p.accent, p.highlight) } else { (p.faint, p.faint) };
-            let mut spans = vec![Span::raw(" ")];
+            let mut spans = vec![
+                Span::raw(" "),
+                Span::styled("✧ ", Style::new().fg(if focused { p.text } else { p.faint })),
+            ];
             spans.extend(gradient("━━", a, b, Style::new()));
             spans.push(Span::styled(format!(" {} ", title.trim()), Style::new().fg(if focused { p.text } else { p.dim }).bold()));
             (border::ROUNDED, spans)
@@ -932,7 +936,8 @@ pub fn logo() -> Vec<Span<'static>> {
             Span::styled("_", Style::new().fg(p.highlight).bold()),
         ],
         Theme::Dusk => {
-            let mut spans = gradient("━━ ", p.accent, p.highlight, Style::new());
+            let mut spans = vec![Span::styled("✧ ", Style::new().fg(p.text))];
+            spans.extend(gradient("━━ ", p.accent, p.highlight, Style::new()));
             spans.extend(gradient("yt-tui", p.text, p.accent, Style::new().bold()));
             spans
         }
@@ -1248,20 +1253,21 @@ fn dusk(width: u16) -> Vec<Line<'static>> {
     ], Some(("— solitude —", p.dim)))
 }
 
-/// The sun just gone: a few early stars over lavender, the peach afterglow on
-/// the horizon, and its light lying on still water.
+/// The evening seen from orbit: a ringed planet lit from the sunset side,
+/// its ring crossing it, stars and a crescent moon round it.
 fn afterglow(width: u16) -> Vec<Line<'static>> {
     let p = palette();
-    let sky = mix(p.accent, p.ink, 0.45);
-    let water = mix(p.accent, p.ink, 0.65);
+    let star = mix(p.text, p.ink, 0.35);
+    let faint = mix(p.accent, p.ink, 0.5);
+    let ring = mix(p.highlight, p.ink, 0.15);
     // every row 17 wide
     picture(width, vec![
-        vec![("  ·      ", p.dim), ("✦", p.accent), ("     · ", p.dim)],
-        vec![("       ", p.ink), ("▁▂▃▂▁", p.highlight), ("     ", p.ink)],
-        vec![("──────", sky), ("▔▔▔▔▔", p.highlight), ("──────", sky)],
-        vec![("     ", p.ink), ("─ ━━━ ─", mix(p.highlight, p.ink, 0.35)), ("     ", p.ink)],
-        vec![("  ─   ", water), ("─ ─ ─", mix(p.mid, p.ink, 0.5)), ("   ─  ", water)],
-    ], Some(("◦ dusk ◦", p.dim)))
+        vec![("  ·    ", faint), ("✧", star), ("      ", faint), ("☽", p.text), ("  ", faint)],
+        vec![("     ", faint), ("▗▄", p.accent), ("███", p.accent), ("▄▖", p.mid), ("   · ", faint)],
+        vec![(" ━━", mix(ring, p.ink, 0.5)), ("━━", ring), ("█", p.accent), ("█████", p.mid), ("█", p.highlight), ("━━", ring), ("━━ ", mix(ring, p.ink, 0.5))],
+        vec![("     ", faint), ("▝▀", p.mid), ("███", p.highlight), ("▀▘", p.highlight), ("     ", faint)],
+        vec![(" ·        ", faint), ("✧", p.accent), ("    · ", faint)],
+    ], Some(("✧ dusk ✧", p.dim)))
 }
 
 #[cfg(test)]
