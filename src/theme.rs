@@ -29,8 +29,8 @@
 //!   on near-pure black, one ember orange, panels chipped at two corners,
 //!   shard tags, a knapped arrowhead over ember-lit cracks.
 //! - **Solitude** — the quiet one: flat slate, square hairline panels with one
-//!   corner folded back, lowercase titles with an ember caret, a slate dusk
-//!   with the last of the sun on the horizon.
+//!   corner folded back, lowercase titles with a bone-white caret, the Milky
+//!   Way over a lone figure holding a star, drawn in ink on old paper.
 //! - **Dusk** — kshell's calm look: lavender running into peach on a
 //!   plum-indigo evening, rounded panels with a two-colour dash before the
 //!   title, soft pill tags, the afterglow over still water.
@@ -437,9 +437,10 @@ fn palette() -> Palette {
         },
         Theme::Solitude => Palette {
             accent: Color::Rgb(168, 173, 176),
-            // the one ember
-            highlight: Color::Rgb(222, 97, 69),
-            mid: Color::Rgb(216, 124, 74),
+            // the one warm colour: bone white, like the paper of its
+            // wallpaper's ink drawing
+            highlight: Color::Rgb(217, 204, 175),
+            mid: Color::Rgb(191, 179, 154),
             text: Color::Rgb(202, 204, 204),
             dim: Color::Rgb(121, 129, 134),
             faint: Color::Rgb(44, 51, 55),
@@ -1231,20 +1232,19 @@ fn arrowhead(width: u16) -> Vec<Line<'static>> {
     ], Some(("◆ VOLCANIC GLASS ◆", p.highlight)))
 }
 
-/// A slate dusk: ridges going back into the haze, the last of the sun on
-/// the horizon behind them.
+/// The night of its wallpaper: the Milky Way running down the sky in ink
+/// on old paper, and a lone figure on the right holding a star.
 fn dusk(width: u16) -> Vec<Line<'static>> {
     let p = palette();
-    let far = mix(p.dim, p.ink, 0.35);
-    let near = mix(p.dim, p.ink, 0.65);
+    let faint = mix(p.highlight, p.ink, 0.6);
+    let band = mix(p.highlight, p.ink, 0.3);
     // every row 17 wide
     picture(width, vec![
-        vec![("  ·          ·   ", p.faint)],
-        vec![("           ", p.ink), ("▁▂▁", p.highlight), ("   ", p.ink)],
-        vec![("──────────", far), ("▔▔▔▔▔", p.mid), ("──", far)],
-        vec![("    ╱╲    ", far), ("╱╲", p.highlight), ("     ", far)],
-        vec![("╱╲╱    ╲╱╲╱  ╲╱╲ ", far)],
-        vec![("    ╲╱    ╲╱     ", near)],
+        vec![(" ·      ·    ·   ", faint)],
+        vec![("    ·", faint), ("∙∴·∙", band), ("    ·   ", faint)],
+        vec![(" ·    ", faint), ("∵∙∴∙", band), ("     ", faint), ("●", p.highlight), (" ", p.ink)],
+        vec![("   ·    ", faint), ("∙∵∙", band), ("  ", faint), ("✦", p.highlight), ("▐█", p.mid), (" ", p.ink)],
+        vec![("  ·      ", faint), ("·∙", band), ("   ", faint), ("▐▌", p.mid), (" ", p.ink)],
     ], Some(("— solitude —", p.dim)))
 }
 
