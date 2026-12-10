@@ -23,7 +23,8 @@ pub enum Next {
 }
 
 pub struct Decoder {
-    child: Child,
+    /// None only for the test fake.
+    child: Option<Child>,
     frames: Receiver<Frame>,
     recycle: Sender<Vec<u8>>,
     pub width: u32,
@@ -93,7 +94,7 @@ impl Decoder {
         let base = if stream.live { 0.0 } else { start };
         std::thread::spawn(move || read_frames(&mut stdout, tx, spare, frame_len, base, fps));
 
-        Ok(Decoder { child, frames, recycle, width, height, fps, error })
+        Ok(Decoder { child: Some(child), frames, recycle, width, height, fps, error })
     }
 
     pub fn next(&self) -> Next {
@@ -117,8 +118,24 @@ impl Decoder {
 
 impl Drop for Decoder {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        if let Some(child) = &mut self.child {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[cfg(test)]
+impl Decoder {
+    /// A decoder that has already produced `count` frames from `start`.
+    pub fn fake(start: f64, width: u32, height: u32, fps: f64, count: usize) -> Decoder {
+        let (tx, frames) = mpsc::sync_channel(count);
+        for n in 0..count {
+            let data = vec![0; (width * height * 3) as usize];
+            tx.send(Frame { pts: start + n as f64 / fps, data }).unwrap();
+        }
+        let (recycle, _) = mpsc::channel();
+        Decoder { child: None, frames, recycle, width, height, fps, error: Default::default() }
     }
 }
 

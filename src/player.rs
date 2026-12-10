@@ -37,10 +37,15 @@ pub struct Player {
     paused: bool,
     video_done: bool,
     shown: VecDeque<Instant>,
+    heartbeat: Instant,
     pub frames_shown: u64,
     pub frames_dropped: u64,
     limits: Limits,
+    /// How a decoder is started; tests swap in a fake.
+    spawn_decoder: SpawnDecoder,
 }
+
+type SpawnDecoder = fn(&Stream, &str, f64, u32, u32, f64) -> anyhow::Result<Decoder>;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
@@ -55,6 +60,10 @@ impl Player {
             Ok(a) => (Some(a), None),
             Err(e) => (None, Some(e.to_string())),
         };
+        Player::with_audio(video, stream, audio, audio_error, limits)
+    }
+
+    fn with_audio(video: Video, stream: Stream, audio: Option<Audio>, audio_error: Option<String>, limits: Limits) -> Player {
         Player {
             video,
             stream,
@@ -68,9 +77,11 @@ impl Player {
             paused: false,
             video_done: false,
             shown: VecDeque::new(),
+            heartbeat: Instant::now(),
             frames_shown: 0,
             frames_dropped: 0,
             limits,
+            spawn_decoder: Decoder::spawn,
         }
     }
 
@@ -104,7 +115,7 @@ impl Player {
         self.pending = None;
         self.video_done = false;
         self.decoder = None; // kill the old ffmpeg before starting another
-        self.decoder = Decoder::spawn(&self.stream, &url, at, p.width, p.height, self.fps()).ok();
+        self.decoder = (self.spawn_decoder)(&self.stream, &url, at, p.width, p.height, self.fps()).ok();
         if self.decoder.is_none() {
             self.video_done = true;
         }
@@ -239,13 +250,30 @@ impl Player {
             }
         }
         // The audio ran out (or died) first: carry on from where it was.
+        // If it went mid-seek it never reported the new position — the
+        // first frame from the seek target starts the clock instead.
         if self.audio.is_some() && self.audio_clock().is_none() && !self.stream.live && !self.wall.started() {
-            let at = self.audio.as_ref().and_then(|a| a.state().pos).map_or(0.0, |(p, _)| p);
-            self.wall.start_at(at, self.paused);
+            if let Some((at, _)) = self.audio.as_ref().and_then(|a| a.state().pos) {
+                self.wall.start_at(at, self.paused);
+            }
         }
         let Some(decoder) = &self.decoder else { return Ok(false) };
         let Some(place) = self.placement else { return Ok(false) };
         let clock = self.clock();
+        if self.heartbeat.elapsed() >= Duration::from_secs(1) {
+            self.heartbeat = Instant::now();
+            let st = self.audio.as_ref().map(|a| a.state());
+            crate::log!(
+                "tick: clock {:?} pending {:?} shown {} dropped {} paused {} audio pos {:?} ended {:?}",
+                clock.map(|c| (c * 100.0).round() / 100.0),
+                self.pending.as_ref().map(|f| (f.pts * 100.0).round() / 100.0),
+                self.frames_shown,
+                self.frames_dropped,
+                self.paused,
+                st.as_ref().and_then(|s| s.pos).map(|(p, _)| (p * 100.0).round() / 100.0),
+                st.map(|s| s.ended),
+            );
+        }
         let half_frame = 0.5 / decoder.fps;
 
         let mut due: Option<Frame> = None;
@@ -263,8 +291,10 @@ impl Player {
             };
             let show = match clock {
                 Some(now) => frame.pts <= now + half_frame,
-                // Not started yet: the first frame doubles as a poster.
-                None => self.frames_shown == 0 && due.is_none(),
+                // Not started yet: the first frame doubles as a poster,
+                // and without audio it starts the wall clock (also after
+                // a seek, which stops it).
+                None => due.is_none() && (self.frames_shown == 0 || self.audio_clock().is_none()),
             };
             if !show {
                 self.pending = Some(frame);
@@ -433,6 +463,49 @@ mod tests {
     fn decode_size_never_upscales_the_source() {
         let p = placement_for(Rect::new(0, 0, 200, 60), (16.0, 32.0), &stream(640, 360), 4000);
         assert_eq!(p.width, 640);
+    }
+
+    // Seeking restarts the decoder from the target: the fake hands over
+    // a few frames from there at once, like a fast ffmpeg would.
+    fn fake_decoder(_: &Stream, _: &str, at: f64, w: u32, h: u32, fps: f64) -> anyhow::Result<Decoder> {
+        Ok(Decoder::fake(at, w, h, fps, 5))
+    }
+
+    fn player(audio: Option<Audio>) -> Player {
+        let video = serde_json::from_value(serde_json::json!({ "id": "v", "title": "t" })).unwrap();
+        let limits = Limits { max_width: 64, max_fps: 30 };
+        let mut p = Player::with_audio(video, stream(64, 36), audio, None, limits);
+        p.spawn_decoder = fake_decoder;
+        p.set_area(Rect::new(0, 0, 8, 4), (8.0, 16.0));
+        p
+    }
+
+    fn tick(p: &mut Player) -> bool {
+        p.tick(&mut Graphics::for_tests(), &mut Vec::new()).unwrap()
+    }
+
+    #[test]
+    fn seeking_without_audio_keeps_the_picture_moving() {
+        // mpv failed to start: the wall clock is the only clock, and it
+        // starts with the first frame shown.
+        let mut p = player(None);
+        assert!(tick(&mut p), "the first frame shows");
+        p.seek_to(50.0);
+        assert!(tick(&mut p), "a frame from the seek target shows");
+        assert!((p.position() - 50.0).abs() < 0.5, "position {}", p.position());
+    }
+
+    #[test]
+    fn audio_ending_during_a_seek_carries_on_from_the_target() {
+        // Seek to the last second: mpv seeks past the end of its (slightly
+        // shorter) audio and exits before reporting the new position.
+        let audio = Audio::fake(crate::audio::State { pos: Some((60.0, Instant::now())), ..Default::default() });
+        let mut p = player(Some(audio));
+        tick(&mut p);
+        p.seek_to(99.0);
+        p.audio.as_ref().unwrap().set_state(|st| st.ended = true);
+        assert!(tick(&mut p), "a frame from the seek target shows");
+        assert!((p.position() - 99.0).abs() < 0.5, "position {}", p.position());
     }
 
     #[test]

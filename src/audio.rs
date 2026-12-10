@@ -25,7 +25,8 @@ pub struct State {
 }
 
 pub struct Audio {
-    child: Child,
+    /// None only for the test fake.
+    child: Option<Child>,
     socket: UnixStream,
     path: PathBuf,
     state: Arc<Mutex<State>>,
@@ -85,7 +86,7 @@ impl Audio {
             st.lock().unwrap().ended = true;
         });
 
-        let audio = Audio { child, socket, path, state };
+        let audio = Audio { child: Some(child), socket, path, state };
         for (i, prop) in ["time-pos", "pause", "duration", "volume", "mute", "paused-for-cache"]
             .iter()
             .enumerate()
@@ -138,9 +139,24 @@ impl Audio {
 
 impl Drop for Audio {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        let _ = std::fs::remove_file(&self.path);
+        if let Some(child) = &mut self.child {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+#[cfg(test)]
+impl Audio {
+    /// An mpv stand-in whose state the test drives; commands go nowhere.
+    pub fn fake(state: State) -> Audio {
+        let (socket, _) = UnixStream::pair().unwrap();
+        Audio { child: None, socket, path: PathBuf::new(), state: Arc::new(Mutex::new(state)) }
+    }
+
+    pub fn set_state(&self, f: impl FnOnce(&mut State)) {
+        f(&mut self.state.lock().unwrap());
     }
 }
 
