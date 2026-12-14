@@ -1,6 +1,6 @@
 [package]
 name = "yt-tui"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 
 # yt-tui — search and watch YouTube in the terminal.
